@@ -17,7 +17,9 @@ const checks = [
   ['Android WebView requires configured backend', /location\.hostname!==\'appassets\.androidplatform\.net\'/.test(html)]
 ,
   ['custom backend requires HTTPS', html.includes("!/^https:\\/\\//i.test(u)") && html.includes('Адрес должен начинаться с https://')],
-  ['optional API token is stored and sent as Bearer', html.includes('id="apiToken"') && html.includes("localStorage.getItem('p2p_api_token')") && html.includes("Authorization:'Bearer '+accessToken")]
+  ['optional API token is stored and sent as Bearer', html.includes('id="apiToken"') && html.includes("localStorage.getItem('p2p_api_token')") && html.includes("Authorization:'Bearer '+accessToken")],
+  ['spot mode exposes explicit exchange, asset, amount and taker fee', html.includes('id="scanMode"') && html.includes('id="spotExchange"') && html.includes('id="spotStartAsset"') && html.includes('id="spotAmount"') && html.includes('id="spotFee"')],
+  ['spot mode calls protected route endpoint', html.includes("u.pathname='/spot-routes'") && html.includes('async function scanSpot') && html.includes('feePct'))
 ];
 for (const [name, ok] of checks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' ' + name);
