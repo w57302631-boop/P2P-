@@ -35,6 +35,9 @@ jobs:
       - name: Scanner calculation regression tests
         run: node scripts/scanner-logic-test.js
 
+      - name: Crypto route engine regression tests
+        run: node scripts/crypto-route-engine-test.js
+
       - name: Payment normalization regression tests
         run: node scripts/payment-normalization-test.js
 
