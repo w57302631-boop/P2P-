@@ -25,7 +25,8 @@ async function testSource(source, fiat, port) {
       await sleep(500);
     }
     if (!ready) throw new Error('Server did not become ready: ' + stderr);
-    const result = await get(`/offers?token=USDT&fiat=${fiat}`);
+    const [result, duplicate] = await Promise.all([get(`/offers?token=USDT&fiat=${fiat}`), get(`/offers?token=USDT&fiat=${fiat}`)]);
+    if (!duplicate.coalesced) throw new Error(source + ' concurrent identical requests were not coalesced');
     const status = result.sources?.find(x => x.source === source);
     if (!result.ok || !status?.ok || !Number.isInteger(status.count) || status.count < 1) {
       throw new Error(source + ' adapter returned no normalized offers: ' + JSON.stringify(status || result));
