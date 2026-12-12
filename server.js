@@ -58,7 +58,7 @@ let BYBIT_PAYMENT_MAP={};
 try { BYBIT_PAYMENT_MAP=JSON.parse(process.env.BYBIT_PAYMENT_MAP||'{}'); } catch { console.warn('BYBIT_PAYMENT_MAP: неверный JSON; ID способов оплаты Bybit останутся отдельными'); }
 function bybitPayment(payment) {
   if (payment && typeof payment === 'object') {
-    const label = payment.paymentConfig?.paymentName || payment.paymentName || payment.name;
+    const label = payment.paymentConfig?.paymentName || payment.paymentConfigVo?.paymentName || payment.paymentName || payment.name;
     if (typeof label === 'string' && label.trim()) return norm(label);
     const id = payment.paymentType ?? payment.id;
     const key = String(id ?? 'unknown');
@@ -84,13 +84,25 @@ async function mexc(token, fiat, side) {
 const HTX_COIN={BTC:1,USDT:2,ETH:3};
 let HTX_FIAT={RUB:11};
 try { HTX_FIAT={...HTX_FIAT,...JSON.parse(process.env.HTX_FIAT_IDS||'{}')}; } catch { console.warn('HTX_FIAT_IDS: неверный JSON; используются только RUB'); }
+function htxPayment(payment) {
+  if (typeof payment === 'string' || typeof payment === 'number') {
+    const value = String(payment).trim();
+    if (!value) return '';
+    return /^\\d+$/.test(value) ? 'HTX:' + value : norm(value);
+  }
+  if (!payment || typeof payment !== 'object') return '';
+  const label = payment.name || payment.paymentName || payment.payMethodName;
+  if (typeof label === 'string' && label.trim()) return norm(label);
+  const id = payment.payMethodId ?? payment.paymentType ?? payment.id;
+  return id == null ? '' : 'HTX:' + String(id);
+}
 async function htx(token,fiat,tradeType) {
   if (!HTX_COIN[token]) throw new Error(`HTX: актив ${token} не настроен`);
   if (!HTX_FIAT[fiat]) throw new Error(`HTX: фиат ${fiat} не настроен. Укажи его ID в HTX_FIAT_IDS или отключи HTX через SOURCES`);
   const q=new URLSearchParams({coinId:HTX_COIN[token],currency:HTX_FIAT[fiat],tradeType,currPage:1,payMethod:0,acceptOrder:0,blockType:'general',online:1,range:0,onlyTradable:'false',isFollowed:'false'});
   const j=await request('https://www.htx.com/-/x/otc/v1/data/trade-market?'+q);
   if (!Array.isArray(j.data)) throw new Error('HTX: изменился формат ответа');
-  return j.data.map(x=>({id:'HTX-'+x.id,side:tradeType==='sell'?1:0,price:+x.price,qty:+x.tradeCount,min:+x.minTradeLimit,max:+x.maxTradeLimit,pay:(x.payMethods||[]).map(m=>norm(m.name||m.payMethodId)),name:'HTX · '+x.userName,rate:Math.round(+x.orderCompleteRate||0),orders:+x.tradeMonthTimes||0}));
+  return j.data.map(x=>({id:'HTX-'+x.id,side:tradeType==='sell'?1:0,price:+x.price,qty:+x.tradeCount,min:+x.minTradeLimit,max:+x.maxTradeLimit,pay:(x.payMethods||[]).map(htxPayment).filter(Boolean),name:'HTX · '+x.userName,rate:Math.round(+x.orderCompleteRate||0),orders:+x.tradeMonthTimes||0}));
 }
 const adapters={
   bybit:async(t,f)=>[...(await bybit(t,f,'1')),...(await bybit(t,f,'0'))],
