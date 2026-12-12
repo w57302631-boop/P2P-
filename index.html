@@ -14,11 +14,11 @@ h1{font-size:24px;letter-spacing:-.6px;margin:6px 0 3px}h2{font-size:17px;margin
 .view{display:none}.view.active{display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px;min-width:0}.label{font-size:11px;color:var(--muted)}.metric{font-size:21px;font-weight:800;margin-top:4px}.green{color:var(--green)}.red{color:var(--red)}.muted{color:var(--muted)}.small{font-size:11px}.section{margin-top:18px}.head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .btn{border:0;border-radius:10px;background:var(--green);color:#06150f;padding:10px 13px;font-weight:750;font-size:12px}.btn.alt{background:var(--panel2);border:1px solid var(--line);color:var(--txt)}.btn.danger{background:#3a2028;color:#ff9aa4;border:1px solid #69313d}.btn:disabled{opacity:.5}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:grid;gap:5px}.field.full{grid-column:1/-1}.field label{font-size:11px;color:var(--muted)}.field input,.field select{width:100%;min-width:0;padding:10px;background:#0b141e;border:1px solid var(--line);border-radius:9px;color:var(--txt);outline:none}.field input:focus,.field select:focus{border-color:var(--green)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.result{padding:12px;border:1px solid #245a48;background:#102820;border-radius:12px;margin-top:12px}.result strong{font-size:20px;color:var(--green)}.offer{padding:12px 0;border-bottom:1px solid var(--line)}.offer:last-child{border-bottom:0}.tag{display:inline-block;font-size:10px;padding:3px 7px;border-radius:99px;background:#1a2a3a;color:#a8c9ef;margin:2px 3px 2px 0}.profit{font-weight:800;color:var(--green)}.empty{text-align:center;color:var(--muted);padding:20px 8px;font-size:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.result{padding:12px;border:1px solid #245a48;background:#102820;border-radius:12px;margin-top:12px}.result strong{font-size:20px;color:var(--green)}.offer{padding:13px 0;border-bottom:1px solid var(--line)}.offer:last-child{border-bottom:0}.offer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.offer-price{white-space:nowrap;text-align:right}.offer-route{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0}.route-box{background:#0c1620;border:1px solid var(--line);border-radius:10px;padding:9px;min-width:0}.route-box b{display:block;overflow-wrap:anywhere}.route-label{font-size:10px;color:var(--muted);margin-bottom:3px}.offer-details{margin-top:9px;border-top:1px solid var(--line);padding-top:8px}.offer-details summary{cursor:pointer;color:var(--blue);font-size:11px}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.detail-cell{background:#0c1620;border-radius:8px;padding:7px;min-width:0}.detail-cell span{display:block;color:var(--muted);font-size:10px}.detail-cell b{font-size:12px;overflow-wrap:anywhere}.source-line{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}.tag{display:inline-block;font-size:10px;padding:3px 7px;border-radius:99px;background:#1a2a3a;color:#a8c9ef;margin:2px 3px 2px 0}.profit{font-weight:800;color:var(--green)}.empty{text-align:center;color:var(--muted);padding:20px 8px;font-size:12px}
 .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}.table{width:100%;border-collapse:collapse;min-width:500px;font-size:12px}.table th,.table td{padding:10px;text-align:left;border-bottom:1px solid var(--line)}.table th{color:var(--muted);background:#14202d}.table tr:last-child td{border-bottom:0}
 .bottom{display:none}.notice{font-size:11px;color:var(--amber);background:#2b2518;border:1px solid #554525;border-radius:10px;padding:10px;margin-top:12px}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#e8eef6;color:#0b1017;border-radius:10px;padding:10px 14px;font-weight:700;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20}.toast.show{opacity:1}.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:30}.modal.show{display:flex}.modal .card{width:100%;max-width:460px}.modal textarea{width:100%;height:180px;margin:10px 0;background:#0b141e;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:8px;font:11px monospace}.bar{height:6px;background:#0b141e;border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--green)}footer{font-size:10px;color:#718398;margin:22px 2px}
 @media(min-width:700px){.app{padding:24px}.grid{grid-template-columns:repeat(4,1fr)}.two{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}}
-@media(max-width:650px){.nav{display:none}.bottom{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;bottom:0;left:0;right:0;z-index:10;background:#0e1721;border-top:1px solid var(--line);padding:7px 4px calc(7px + env(safe-area-inset-bottom))}.bottom button{border:0;background:none;color:var(--muted);font-size:10px;padding:5px 1px;display:grid;gap:3px;justify-items:center}.bottom button span{font-size:17px}.bottom button.active{color:var(--green)}.app{padding:12px 11px 90px}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}}
+@media(max-width:650px){.offer-route{grid-template-columns:1fr}.offer-head{align-items:flex-start}.offer-price{font-size:14px}.detail-grid{grid-template-columns:1fr 1fr}.nav{display:none}.bottom{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;bottom:0;left:0;right:0;z-index:10;background:#0e1721;border-top:1px solid var(--line);padding:7px 4px calc(7px + env(safe-area-inset-bottom))}.bottom button{border:0;background:none;color:var(--muted);font-size:10px;padding:5px 1px;display:grid;gap:3px;justify-items:center}.bottom button span{font-size:17px}.bottom button.active{color:var(--green)}.app{padding:12px 11px 90px}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -94,7 +94,7 @@ h1{font-size:24px;letter-spacing:-.6px;margin:6px 0 3px}h2{font-size:17px;margin
 
 <section class="view" id="settings"><h1>Настройки</h1><p class="sub">Версия для HTML-конструктора APK.</p>
 <div class="card"><h3>Хранение</h3><p class="small muted">Сделки и карты сохраняются в локальном хранилище WebView на устройстве. Если конструктор APK отключает localStorage, включи поддержку DOM Storage.</p><button class="btn alt" onclick="backup()">Резервная копия JSON</button><button class="btn alt" style="margin-top:9px" onclick="importDlg()">Восстановить из копии</button><button class="btn danger" style="margin-top:9px" onclick="wipe()">Удалить все данные</button></div>
-<div class="card section"><h3>Подключение реального рынка</h3><p class="small muted">Для получения живых объявлений требуется серверный посредник с публичными интерфейсами бирж. Секретные ключи нельзя помещать в HTML или APK: их можно извлечь из приложения. </p><div class="field"><label>Адрес вашего сервера (необязательно)</label><input id="apiUrl" placeholder="Пусто — тот же сервер, что и приложение"></div><button class="btn alt" style="margin-top:9px" onclick="saveApi()">Сохранить адрес</button><p class="small muted">Сервер должен отвечать на GET /offers?token=USDT&amp;fiat=EUR объектом {ok, offers, sources, generatedAt}. Без адреса серверного API поиск реальных объявлений недоступен. Демо-котировки не используются в результатах поиска.</p></div>
+<div class="card section"><h3>Подключение реального рынка</h3><p class="small muted">Для получения живых объявлений требуется серверный посредник с публичными интерфейсами бирж. Секретные ключи нельзя помещать в HTML или APK: их можно извлечь из приложения. </p><div class="field"><label>Адрес вашего сервера (необязательно)</label><input id="apiUrl" placeholder="Пусто — тот же сервер, что и приложение"></div><div class="row" style="gap:8px;margin-top:9px;flex-wrap:wrap"><button class="btn alt" onclick="saveApi()">Сохранить адрес</button><button class="btn alt" onclick="checkServer()">Проверить сервер</button></div><p id="serverCheck" class="small muted" style="margin-top:8px">Подключение ещё не проверялось.</p><p class="small muted">Сервер должен отвечать на GET /offers?token=USDT&amp;fiat=EUR объектом {ok, offers, sources, generatedAt}. Без адреса серверного API поиск реальных объявлений недоступен. Демо-котировки не используются в результатах поиска.</p></div>
 <div class="card section"><h3>Информация</h3><p class="small muted">P2P Monitor — инструмент аналитики и учёта. Не выполняет сделки, переводы или автоматическую торговлю. Возможная прибыль не гарантируется.</p></div>
 </section>
 </main><footer>P2P Monitor · Mobile MVP · данные локально на устройстве</footer>
@@ -140,6 +140,22 @@ function demoFor(t,c){let k=FIAT[c]/.925;return demoOffers.map(o=>({...o,price:+
 const SAME=/^https?:$/.test(location.protocol)?location.origin+'/offers':'';
 function offerEndpoint(base,t,c){let u=new URL(base,location.href);u.searchParams.set('token',t);u.searchParams.set('fiat',c);return u.toString()}
 async function getOffers(t,c){let own=localStorage.getItem('p2p_api'),u=own||SAME;if(!u)throw new Error('Сервер не подключён. Размести backend и укажи его адрес в настройках.');let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000),r;try{r=await fetch(offerEndpoint(u,t,c),{cache:'no-store',signal:controller.signal})}catch(e){throw new Error(e.name==='AbortError'?'Сервер не ответил за 15 секунд':'Не удалось связаться с сервером: '+(e.message||'ошибка сети'))}finally{clearTimeout(timer)}let j;try{j=await r.json()}catch{throw new Error('Сервер вернул не JSON-ответ')}if(!r.ok||!j.ok)throw new Error((j.error||'Источники не ответили')+' '+(j.sources||[]).filter(x=>!x.ok).map(x=>x.source+': '+x.error).join('; '));if(!Array.isArray(j.offers))throw new Error('Сервер вернул неизвестный формат котировок');return{list:j.offers,live:true,sources:j.sources||[],generatedAt:j.generatedAt,cached:!!j.cached}}
+function healthEndpoint(base){const u=new URL(base,location.href);u.pathname='/health';u.search='';u.hash='';return u.toString()}
+async function checkServer(){
+  const own=localStorage.getItem('p2p_api'),base=own||(/^https?:$/.test(location.protocol)?location.origin+'/offers':'');
+  const out=$('serverCheck');
+  if(!base){out.textContent='Сначала укажи HTTPS-адрес сервера и сохрани его.';out.style.color='var(--amber)';return}
+  out.textContent='Проверяю /health…';out.style.color='var(--muted)';
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+  try{
+    const response=await fetch(healthEndpoint(base),{cache:'no-store',signal:controller.signal});
+    const data=await response.json();
+    if(!response.ok||!data.ok||data.service!=='p2p-monitor')throw new Error(data.error||'Сервер ответил неожиданно');
+    out.textContent='Сервер доступен · источники: '+(Array.isArray(data.sources)?data.sources.join(', '):'не указаны');
+    out.style.color='var(--green)';
+  }catch(e){out.textContent=e.name==='AbortError'?'Проверка превысила 10 секунд':'Ошибка подключения: '+(e.message||'сеть недоступна');out.style.color='var(--red)'}
+  finally{clearTimeout(timer)}
+}
 function saveApi(){let u=$('apiUrl').value.trim();if(u&&!/^https?:\/\//.test(u)){notify('Адрес должен начинаться с http(s)://');return}u?localStorage.setItem('p2p_api',u):localStorage.removeItem('p2p_api');notify(u?'Адрес сервера сохранён':'Адрес сервера очищен')}
 function findMatches(offers,options){
   const {amount,minProfit=0,buyFee=0,sellFee=0,payment='any'}=options||{};
@@ -163,6 +179,28 @@ function findMatches(offers,options){
   }
   return out.sort((a,b)=>b.profit-a.profit);
 }
+function renderMatch(x,i,amount,token,fiat){
+  const b=x.b,s=x.s;
+  const methodTags=x.common.map(p=>'<span class="tag">'+esc(p)+'</span>').join('');
+  const broad=x.common.includes('BANK');
+  const source=(o)=>esc(String(o.source||'unknown').toUpperCase());
+  const limits=(o)=>fmt(o.min)+'–'+fmt(o.max)+' '+esc(fiat);
+  const trader=(o)=>'<div class="small muted">'+esc(o.name||o.source||'Контрагент')+'</div>';
+  const cell=(label,value)=>'<div class="detail-cell"><span>'+label+'</span><b>'+value+'</b></div>';
+  const buyGross=amount, sellGross=x.sellValue;
+  return '<article class="offer"><div class="offer-head"><b>Связка #'+(i+1)+' · '+esc(token)+'/'+esc(fiat)+'</b><div class="offer-price"><div class="profit">+'+fmt(x.profit)+' '+esc(fiat)+'</div><div class="small muted">'+fmt(x.pct)+'% чистыми</div></div></div>'+
+    '<div class="offer-route"><div class="route-box"><div class="route-label">ПОКУПКА · '+source(b)+'</div><b>'+trader(b)+'</b><b>'+fmt(b.price)+' '+esc(fiat)+' / '+esc(token)+'</b></div><div class="route-box"><div class="route-label">ПРОДАЖА · '+source(s)+'</div><b>'+trader(s)+'</b><b>'+fmt(s.price)+' '+esc(fiat)+' / '+esc(token)+'</b></div></div>'+
+    '<div class="source-line">'+methodTags+'<span class="tag">Объём '+fmt(amount)+' '+esc(fiat)+'</span><span class="tag">Количество '+fmt(x.qty)+' '+esc(token)+'</span></div>'+
+    (broad?'<div class="small" style="color:var(--amber)">BANK — общее обозначение. Оно не подтверждает совпадение конкретного банка или платёжного маршрута.</div>':'')+
+    '<details class="offer-details"><summary>Подробности объявления и расчёта</summary><div class="detail-grid">'+
+    cell('ID покупки',esc(b.id))+cell('ID продажи',esc(s.id))+
+    cell('Лимит покупки',limits(b))+cell('Лимит продажи',limits(s))+
+    cell('Остаток покупки',fmt(b.qty)+' '+esc(token))+cell('Остаток продажи',fmt(s.qty)+' '+esc(token))+
+    cell('Рейтинг / исполнение покупки',fmt(b.rate)+'% · '+fmt(b.orders)+' ордеров')+cell('Рейтинг / исполнение продажи',fmt(s.rate)+'% · '+fmt(s.orders)+' ордеров')+
+    cell('Сумма покупки',fmt(buyGross)+' '+esc(fiat))+cell('Сумма продажи',fmt(sellGross)+' '+esc(fiat))+
+    cell('Комиссии в расчёте',fmt(x.fees)+' '+esc(fiat))+cell('Чистый результат','<span class="profit">'+fmt(x.profit)+' '+esc(fiat)+'</span>')+
+    '</div></details><div class="small muted" style="margin-top:8px">Расчёт по снимку публичных объявлений. Перед сделкой заново проверь цену, лимиты, остаток, точное название способа оплаты, контрагента и все расходы на бирже. Прибыль не гарантируется.</div></article>';
+}
 async function scan(){
   let tk=$('scanToken').value,cur=$('scanCurrency').value;
   const amount=Number($('scanAmount').value),minProfit=Number($('minProfit').value),bf=Number($('scanBuyFee').value),sf=Number($('scanSellFee').value),pf=$('paymentFilter').value;
@@ -170,8 +208,13 @@ async function scan(){
   let src;try{src=await getOffers(tk,cur)}catch(e){$('modeBadge').textContent='● Нет связи с рынком';$('modeBadge').style.color='var(--red)';$('foundCount').textContent='—';$('scanResults').innerHTML='<div class="empty">'+esc(e.message)+'<br><br>Демо-объявления не подставляются вместо реальных.</div>';notify('Не удалось получить реальные объявления');return}
   const out=findMatches(src.list,{amount,minProfit,buyFee:bf,sellFee:sf,payment:pf});
   $('foundCount').textContent=out.length+' результатов';$('modeBadge').textContent=src.list.length?'● Данные получены':'● Нет объявлений';$('modeBadge').style.color=src.list.length?'var(--green)':'var(--amber)';
-  const updated=src.generatedAt&&Number.isFinite(Date.parse(src.generatedAt))?' · получено '+new Date(src.generatedAt).toLocaleTimeString():'';
-  $('scanResults').innerHTML='<div class="small muted" style="margin-bottom:8px">Источники: '+src.sources.map(x=>esc(x.source)+(x.ok?' ('+x.count+')':' — '+esc(x.error||'ошибка'))).join(' · ')+(src.cached?' · кэш':'')+esc(updated)+'</div>'+(out.length?out.map((x,i)=>`<div class="offer"><div class="row"><b>Связка #${i+1} · ${$('scanToken').value}/${$('scanCurrency').value}</b><b class="profit">+${fmt(x.profit)} ${$('scanCurrency').value}</b></div><div class="small muted" style="margin:5px 0">Купить у ${esc(x.b.name)} по ${x.b.price} → продать ${esc(x.s.name)} по ${x.s.price}</div><div>${x.common.map(p=>`<span class="tag">${esc(p)}</span>`).join('')}<span class="tag">Доходность ${fmt(x.pct)}%</span></div><div class="small muted" style="margin-top:6px">Объём: ${fmt(amount)} ${$('scanCurrency').value} · Количество: ${fmt(x.qty)} ${tk} · Расходы: ${fmt(x.fees)} · Лимиты и объём проверены</div><div class="small muted">Оценка по снимку объявлений, не гарантия исполнения. Перед сделкой перепроверь цену, лимиты и доступный остаток.</div></div>`).join(''):'<div class="empty">Реальные объявления получены, но подходящих связок по текущим параметрам нет. Измени сумму или фильтры.</div>');
+  const stamp=src.generatedAt&&Number.isFinite(Date.parse(src.generatedAt))?new Date(src.generatedAt):null;
+  const age=stamp?Math.max(0,Math.round((Date.now()-stamp.getTime())/1000)):null;
+  const updated=stamp?' · '+stamp.toLocaleString():'';
+  const sourceLine=src.sources.map(x=>esc(x.source)+(x.ok?' ('+x.count+')':' — '+esc(x.error||'ошибка'))).join(' · ');
+  const stale=age!==null&&age>60;
+  $('scanResults').innerHTML='<div class="small muted" style="margin-bottom:8px">Источники: '+sourceLine+(src.cached?' · кэш':'')+esc(updated)+(age!==null?' · возраст '+age+' сек.':'')+'</div>'+(stale?'<div class="notice">Данные старше минуты. Обнови объявления перед любыми действиями.</div>':'')+(out.length?out.map((x,i)=>renderMatch(x,i,amount,tk,$('scanCurrency').value)).join(''):'<div class="empty">Реальные объявления получены, но подходящих связок по текущим параметрам нет. Измени сумму или фильтры.</div>');
+  if(src.sources.some(x=>!x.ok))notify('Часть бирж недоступна — смотри список источников');
   if(src.sources.some(x=>!x.ok))notify('Часть бирж недоступна — смотри список источников');
 }
 function exportCSV(){let rows=[['date','type','asset','amount','gross','fees','profit'],...deals.map(d=>[d.date,d.type,d.asset,d.amount,d.gross,d.fees,d.profit])];download('p2p-monitor.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8')}
