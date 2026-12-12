@@ -32,5 +32,8 @@ jobs:
           done
           node -e "const h=require('/tmp/health.json');if(!h.ok||h.service!=='p2p-monitor')process.exit(1);console.log('Health endpoint OK:',h.service)"
 
+      - name: Scanner calculation regression tests
+        run: node scripts/scanner-logic-test.js
+
       - name: Live adapter integration test (read-only)
         run: node scripts/integration-test.js
