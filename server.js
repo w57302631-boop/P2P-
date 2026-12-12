@@ -13,6 +13,11 @@ const cache = new Map();
 const pending = new Map();
 const MAX_CACHE_ENTRIES = 100;
 const MAX_ACTIVE_MARKET_QUERIES = 4;
+const RATE_LIMIT_WINDOW_MS = Math.max(1000, Number(process.env.RATE_LIMIT_WINDOW_MS || 60000));
+const RATE_LIMIT_MAX_REQUESTS = Math.max(1, Number(process.env.RATE_LIMIT_MAX_REQUESTS || 30));
+const CORS_ORIGINS = new Set((process.env.CORS_ORIGINS || 'https://appassets.androidplatform.net,http://localhost:8080,http://127.0.0.1:8080').split(',').map(x => x.trim()).filter(Boolean));
+const requestCounts = new Map();
+let rateLimitChecks = 0;
 const UA = 'Mozilla/5.0 (compatible; P2PMonitor/1.1)';
 
 const norm = m => {
@@ -136,14 +141,30 @@ async function loadOffers(token,fiat) {
   }
   return value;
 }
-function send(res,status,obj){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Allow-Headers':'Content-Type'});res.end(JSON.stringify(obj));}
+function send(res,status,obj){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(obj));}
+function consumeRateLimit(req){
+  const now=Date.now(),key=req.socket.remoteAddress||'unknown';
+  let entry=requestCounts.get(key);
+  if(!entry||now-entry.windowStart>=RATE_LIMIT_WINDOW_MS){entry={windowStart:now,count:0};requestCounts.set(key,entry);}
+  if(entry.count>=RATE_LIMIT_MAX_REQUESTS)return{allowed:false,retryAfter:Math.max(1,Math.ceil((entry.windowStart+RATE_LIMIT_WINDOW_MS-now)/1000))};
+  entry.count++;
+  rateLimitChecks++;
+  if(rateLimitChecks%100===0){for(const [ip,value] of requestCounts)if(now-value.windowStart>=RATE_LIMIT_WINDOW_MS)requestCounts.delete(ip);}
+  if(requestCounts.size>10000){for(const [ip,value] of requestCounts)if(now-value.windowStart>=RATE_LIMIT_WINDOW_MS)requestCounts.delete(ip);while(requestCounts.size>10000)requestCounts.delete(requestCounts.keys().next().value);}
+  return{allowed:true};
+}
 const server=http.createServer(async(req,res)=>{
+  const origin=req.headers.origin;
+  if(origin&&!CORS_ORIGINS.has(origin))return send(res,403,{ok:false,error:'origin_not_allowed'});
+  if(origin){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Methods','GET, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');}
   const u=new URL(req.url,'http://localhost');
-  if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Allow-Headers':'Content-Type'});return res.end();}
+  if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}
   if(req.method!=='GET') return send(res,405,{ok:false,error:'method_not_allowed'});
   if(u.pathname==='/'||u.pathname==='/index.html') return fs.readFile(path.join(__dirname,'index.html'),(e,d)=>{if(e)return send(res,500,{ok:false,error:'index.html not found'});res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(d);});
   if(u.pathname==='/health') return send(res,200,{ok:true,service:'p2p-monitor',sources:SOURCES,uptime:Math.round(process.uptime())});
   if(u.pathname!=='/offers') return send(res,404,{ok:false,error:'not_found'});
+  const limit=consumeRateLimit(req);
+  if(!limit.allowed){res.setHeader('Retry-After',String(limit.retryAfter));return send(res,429,{ok:false,error:'rate_limit_exceeded',retryAfter:limit.retryAfter});}
   const token=(u.searchParams.get('token')||'USDT').toUpperCase(),fiat=(u.searchParams.get('fiat')||'EUR').toUpperCase();
   if(!/^[A-Z0-9]{2,12}$/.test(token)||!/^[A-Z]{3}$/.test(fiat))return send(res,400,{ok:false,error:'invalid_parameters'});
   const marketKey=token+':'+fiat;
