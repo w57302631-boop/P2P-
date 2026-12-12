@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { fetchSpotBook, SUPPORTED_SPOT_EXCHANGES } = require('./spot-adapters');
 const PORT = Number(process.env.PORT || 8080);
 const SOURCES = (process.env.SOURCES || 'bybit,okx,htx').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
 const TTL = Math.max(0, Number(process.env.CACHE_TTL_MS || 15000));
@@ -162,8 +163,9 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}
   if(req.method!=='GET') return send(res,405,{ok:false,error:'method_not_allowed'});
   if(u.pathname==='/'||u.pathname==='/index.html') return fs.readFile(path.join(__dirname,'index.html'),(e,d)=>{if(e)return send(res,500,{ok:false,error:'index.html not found'});res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(d);});
-  if(u.pathname==='/health') return send(res,200,{ok:true,service:'p2p-monitor',sources:SOURCES,uptime:Math.round(process.uptime())});
-  if(u.pathname!=='/offers') return send(res,404,{ok:false,error:'not_found'});
+  if(u.pathname==='/health') return send(res,200,{ok:true,service:'p2p-monitor',sources:SOURCES,spotExchanges:SUPPORTED_SPOT_EXCHANGES,uptime:Math.round(process.uptime())});
+  const isOffers=u.pathname==='/offers',isSpotBooks=u.pathname==='/spot-books';
+  if(!isOffers&&!isSpotBooks) return send(res,404,{ok:false,error:'not_found'});
   if(API_TOKEN){
     const supplied=Buffer.from(String(req.headers.authorization||''));
     const expected=Buffer.from('Bearer '+API_TOKEN);
@@ -171,6 +173,22 @@ const server=http.createServer(async(req,res)=>{
   }
   const limit=consumeRateLimit(req);
   if(!limit.allowed){res.setHeader('Retry-After',String(limit.retryAfter));return send(res,429,{ok:false,error:'rate_limit_exceeded',retryAfter:limit.retryAfter});}
+  if(isSpotBooks){
+    const exchange=(u.searchParams.get('exchange')||'').toLowerCase();
+    const rawSymbols=u.searchParams.get('symbols')||'';
+    const symbols=rawSymbols.split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
+    if(!SUPPORTED_SPOT_EXCHANGES.includes(exchange))return send(res,400,{ok:false,error:'unsupported_spot_exchange',supported:SUPPORTED_SPOT_EXCHANGES});
+    if(!symbols.length||symbols.length>8||symbols.some(x=>!/^[A-Z0-9]{2,12}-[A-Z0-9]{2,12}$/.test(x)||x.split('-')[0]===x.split('-')[1])||new Set(symbols).size!==symbols.length)return send(res,400,{ok:false,error:'invalid_spot_symbols',maxSymbols:8});
+    const results=await Promise.all(symbols.map(async symbol=>{
+      const [base,quote]=symbol.split('-');
+      try{return{symbol,ok:true,book:await fetchSpotBook(exchange,base,quote)};}
+      catch(error){return{symbol,ok:false,error:String(error.message||error)};}
+    }));
+    const books=results.filter(x=>x.ok).map(x=>x.book);
+    const errors=results.filter(x=>!x.ok).map(({symbol,error})=>({symbol,error}));
+    const data={ok:books.length>0,exchange,books,errors,generatedAt:new Date().toISOString()};
+    return send(res,data.ok?200:503,data);
+  }
   const token=(u.searchParams.get('token')||'USDT').toUpperCase(),fiat=(u.searchParams.get('fiat')||'EUR').toUpperCase();
   if(!/^[A-Z0-9]{2,12}$/.test(token)||!/^[A-Z]{3}$/.test(fiat))return send(res,400,{ok:false,error:'invalid_parameters'});
   const marketKey=token+':'+fiat;
