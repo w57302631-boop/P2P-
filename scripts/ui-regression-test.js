@@ -16,7 +16,8 @@ const checks = [
   ['single partial-source notification', (html.match(/Часть бирж недоступна/g) || []).length === 1],
   ['Android WebView requires configured backend', /location\.hostname!==\'appassets\.androidplatform\.net\'/.test(html)]
 ,
-  ['custom backend requires HTTPS', html.includes("!/^https:\\/\\//i.test(u)") && html.includes('Адрес должен начинаться с https://')]
+  ['custom backend requires HTTPS', html.includes("!/^https:\\/\\//i.test(u)") && html.includes('Адрес должен начинаться с https://')],
+  ['optional API token is stored and sent as Bearer', html.includes('id="apiToken"') && html.includes("localStorage.getItem('p2p_api_token')") && html.includes("Authorization:'Bearer '+accessToken")]
 ];
 for (const [name, ok] of checks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' ' + name);
