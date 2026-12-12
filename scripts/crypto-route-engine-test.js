@@ -8,7 +8,7 @@ const book = (exchange, base, quote, bids, asks, id) => ({
   exchange, base, quote, bids, asks, timestamp: now
 });
 
-const btcUsdt = book('bybit', 'BTC', 'USDT', [[99, 20], [98, 20]], [[100, 5], [101, 20]]);
+const btcUsdt = book('bybit', 'BTC', 'USDT', [[99, 5], [98, 20]], [[100, 5], [101, 20]]);
 const buy = convertAtBook(btcUsdt, 'USDT', 'BTC', 600, 0.001);
 assert.equal(buy.complete, true, 'quote-to-base conversion should consume all quote input');
 assert.ok(buy.outputAmount > 0 && buy.outputAmount < buy.grossOutput, 'fee must reduce received base asset');
