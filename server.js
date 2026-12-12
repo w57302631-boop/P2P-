@@ -59,10 +59,10 @@ function bybitPayment(payment) {
     if (typeof label === 'string' && label.trim()) return norm(label);
     const id = payment.paymentType ?? payment.id;
     const key = String(id ?? 'unknown');
-    return BYBIT_PAYMENT_MAP[key] ? norm(BYBIT_PAYMENT_MAP[key]) : 'BYBIT:'+key;
+    return Object.prototype.hasOwnProperty.call(BYBIT_PAYMENT_MAP,key) ? norm(BYBIT_PAYMENT_MAP[key]) : 'BYBIT:'+key;
   }
   const key = String(payment);
-  return BYBIT_PAYMENT_MAP[key] ? norm(BYBIT_PAYMENT_MAP[key]) : 'BYBIT:'+key;
+  return Object.prototype.hasOwnProperty.call(BYBIT_PAYMENT_MAP,key) ? norm(BYBIT_PAYMENT_MAP[key]) : 'BYBIT:'+key;
 }
 async function bybit(token, fiat, side) {
   const j = await request('https://api2.bybit.com/fiat/otc/item/online', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({userId:'',tokenId:token,currencyId:fiat,payment:[],side,size:'20',page:'1',amount:'',authMaker:false,canTrade:false}) });
