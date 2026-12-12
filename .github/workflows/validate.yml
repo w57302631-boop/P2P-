@@ -56,6 +56,7 @@ jobs:
           sed -i 's/CHANGE_ME_TO_A_LONG_RANDOM_SECRET/ci-compose-test-secret/' .env
           sed -i 's/p2p.example.com/ci.example.com/' .env
           docker compose config -q
+          docker run --rm -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" -e DOMAIN=ci.example.com caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
           rm .env
 
       - name: Build and smoke-test deployment container
