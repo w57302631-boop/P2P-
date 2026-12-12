@@ -50,6 +50,20 @@ jobs:
       - name: API endpoint smoke tests
         run: node scripts/api-smoke-test.js
 
+      - name: Build and smoke-test deployment container
+        run: |
+          docker build -t p2p-monitor-ci .
+          docker run -d --name p2p-monitor-ci -p 18080:8080 -e PORT=8080 -e SOURCES=none -e API_TOKEN=ci-container-token p2p-monitor-ci
+          trap 'docker rm -f p2p-monitor-ci >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:18080/health > /tmp/container-health.json; then break; fi
+            sleep 1
+          done
+          node -e "const h=require('/tmp/container-health.json');if(!h.ok||!Array.isArray(h.spotExchanges))process.exit(1);console.log('Container health and spot modules OK')"
+          status=$(curl --silent --output /tmp/container-spot.json --write-out '%{http_code}' -H 'Authorization: Bearer ci-container-token' 'http://127.0.0.1:18080/spot-routes?exchange=okx&startAsset=USDT&amount=0&feePct=0.1')
+          test "$status" = "400"
+
+
       - name: Live adapter integration test (read-only)
         run: node scripts/integration-test.js
 
