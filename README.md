@@ -27,7 +27,7 @@
 
 ## Android / APK
 - В `android/` находится нативная Android-оболочка WebView. Она загружает актуальный `index.html` из корня репозитория при сборке, хранит настройки и журнал на устройстве через DOM Storage и запрещает незашифрованный HTTP-трафик.
-- GitHub Actions workflow `Build Android APK` собирает debug APK при изменении интерфейса/Android-проекта и вручную через `workflow_dispatch`. Готовый `app-debug.apk` публикуется как Actions artifact на 30 дней.
+- GitHub Actions workflow `Build Android APK` собирает debug APK при изменении интерфейса/Android-проекта и вручную через `workflow_dispatch`. Готовый `app-debug.apk` публикуется как Actions artifact на 30 дней. Чтобы скачать: открой вкладку **Actions** → **Build Android APK** → успешный запуск → раздел **Artifacts** → `P2P-Monitor-Android-debug`; внутри ZIP лежит APK.
 - Установочный APK не содержит Node.js backend. Для живых котировок сначала опубликуй `server.js` на сервере с HTTPS, затем в приложении укажи полный HTTPS-адрес `/offers` (например `https://example.com/offers`). Без backend поиск реальных объявлений недоступен.
 - Встроенная WebView использует `WebViewAssetLoader`, JavaScript и DOM Storage; доступ к файловой системе WebView и незашифрованному HTTP отключён.
 
