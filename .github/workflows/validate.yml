@@ -38,6 +38,9 @@ jobs:
       - name: Crypto route engine regression tests
         run: node scripts/crypto-route-engine-test.js
 
+      - name: Spot adapter normalization tests
+        run: node scripts/spot-adapter-test.js
+
       - name: Payment normalization regression tests
         run: node scripts/payment-normalization-test.js
 
@@ -49,3 +52,6 @@ jobs:
 
       - name: Live adapter integration test (read-only)
         run: node scripts/integration-test.js
+
+      - name: Live spot order book integration test (read-only)
+        run: node scripts/spot-integration-test.js
