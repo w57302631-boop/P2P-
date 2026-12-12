@@ -141,13 +141,39 @@ const SAME=/^https?:$/.test(location.protocol)?location.origin+'/offers':'';
 function offerEndpoint(base,t,c){let u=new URL(base,location.href);u.searchParams.set('token',t);u.searchParams.set('fiat',c);return u.toString()}
 async function getOffers(t,c){let own=localStorage.getItem('p2p_api'),u=own||SAME;if(!u)throw new Error('Сервер не подключён. Размести backend и укажи его адрес в настройках.');let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000),r;try{r=await fetch(offerEndpoint(u,t,c),{cache:'no-store',signal:controller.signal})}catch(e){throw new Error(e.name==='AbortError'?'Сервер не ответил за 15 секунд':'Не удалось связаться с сервером: '+(e.message||'ошибка сети'))}finally{clearTimeout(timer)}let j;try{j=await r.json()}catch{throw new Error('Сервер вернул не JSON-ответ')}if(!r.ok||!j.ok)throw new Error((j.error||'Источники не ответили')+' '+(j.sources||[]).filter(x=>!x.ok).map(x=>x.source+': '+x.error).join('; '));if(!Array.isArray(j.offers))throw new Error('Сервер вернул неизвестный формат котировок');return{list:j.offers,live:true,sources:j.sources||[],generatedAt:j.generatedAt,cached:!!j.cached}}
 function saveApi(){let u=$('apiUrl').value.trim();if(u&&!/^https?:\/\//.test(u)){notify('Адрес должен начинаться с http(s)://');return}u?localStorage.setItem('p2p_api',u):localStorage.removeItem('p2p_api');notify(u?'Адрес сервера сохранён':'Адрес сервера очищен')}
-async function scan(){let tk=$('scanToken').value,cur=$('scanCurrency').value,amount=+$('scanAmount').value,minProfit=+$('minProfit').value||0,bf=+$('scanBuyFee').value||0,sf=+$('scanSellFee').value||0,pf=$('paymentFilter').value;if(!(amount>0)){notify('Укажи сумму');return}let src;try{src=await getOffers(tk,cur)}catch(e){$('modeBadge').textContent='● Нет связи с рынком';$('modeBadge').style.color='var(--red)';$('foundCount').textContent='—';$('scanResults').innerHTML='<div class="empty">'+esc(e.message)+'<br><br>Демо-объявления не подставляются вместо реальных.</div>';notify('Не удалось получить реальные объявления');return}
-let buys=src.list.filter(x=>x.side==1),sells=src.list.filter(x=>x.side==0),out=[];
-for(let b of buys)for(let s of sells){let common=b.pay.filter(p=>s.pay.includes(p));if(!common.length)continue;if(pf!=='any'&&!common.includes(pf))continue;if(amount<b.min||amount>b.max)continue;let qty=amount/b.price;if(qty>b.qty||qty>s.qty)continue;let sellValue=qty*s.price;if(sellValue<s.min||sellValue>s.max)continue;let fees=amount*bf/100+sellValue*sf/100,profit=sellValue-amount-fees,pct=profit/amount*100;if(profit>=minProfit)out.push({b,s,common,qty,sellValue,fees,profit,pct})}
-out.sort((a,b)=>b.profit-a.profit);$('foundCount').textContent=out.length+' результатов';$('modeBadge').textContent=src.list.length?'● Данные получены':'● Нет объявлений';$('modeBadge').style.color=src.list.length?'var(--green)':'var(--amber)';
-$('scanResults').innerHTML='<div class="small muted" style="margin-bottom:8px">Источники: '+src.sources.map(x=>esc(x.source)+(x.ok?' ('+x.count+')':' — '+esc(x.error||'ошибка'))).join(' · ')+(src.cached?' · кэш':'')+'</div>'+(out.length?out.map((x,i)=>`<div class="offer"><div class="row"><b>Связка #${i+1} · ${$('scanToken').value}/${$('scanCurrency').value}</b><b class="profit">+${fmt(x.profit)} ${$('scanCurrency').value}</b></div><div class="small muted" style="margin:5px 0">Купить у ${esc(x.b.name)} по ${x.b.price} → продать ${esc(x.s.name)} по ${x.s.price}</div><div>${x.common.map(p=>`<span class="tag">${esc(p)}</span>`).join('')}<span class="tag">Доходность ${fmt(x.pct)}%</span></div><div class="small muted" style="margin-top:6px">Объём: ${fmt(amount)} ${$('scanCurrency').value} · Количество: ${fmt(x.qty)} ${tk} · Расходы: ${fmt(x.fees)} · Лимиты и объём доступны</div><div class="small muted">Исполнение не гарантировано; перед сделкой проверь актуальное объявление вручную.</div></div>`).join(''):'<div class="empty">Реальные объявления получены, но подходящих связок по текущим параметрам нет. Измени сумму или фильтры.</div>');
-if(src.sources.some(x=>!x.ok))notify('Часть бирж недоступна — смотри список источников');
-$('modeBadge').textContent=src.list.length?'● Данные получены':'● Нет объявлений';$('modeBadge').style.color=src.list.length?'var(--green)':'var(--amber)'}
+function findMatches(offers,options){
+  const {amount,minProfit=0,buyFee=0,sellFee=0,payment='any'}=options||{};
+  if(!Number.isFinite(amount)||amount<=0)throw new Error('Сумма должна быть больше нуля');
+  if(!Number.isFinite(minProfit)||minProfit<0)throw new Error('Минимальная прибыль должна быть неотрицательной');
+  if(!Number.isFinite(buyFee)||buyFee<0||buyFee>100||!Number.isFinite(sellFee)||sellFee<0||sellFee>100)throw new Error('Комиссии должны быть от 0 до 100%');
+  if(!Array.isArray(offers))return [];
+  const valid=offers.filter(o=>o&&[0,1].includes(o.side)&&Number.isFinite(o.price)&&o.price>0&&Number.isFinite(o.qty)&&o.qty>0&&Number.isFinite(o.min)&&o.min>=0&&Number.isFinite(o.max)&&o.max>0&&o.max>=o.min&&Array.isArray(o.pay));
+  const buys=valid.filter(o=>o.side===1),sells=valid.filter(o=>o.side===0),out=[];
+  for(const b of buys)for(const s of sells){
+    const common=[...new Set(b.pay.filter(p=>typeof p==='string'&&p&&s.pay.includes(p)))];
+    if(!common.length||(payment!=='any'&&!common.includes(payment)))continue;
+    if(amount<b.min||amount>b.max)continue;
+    const qty=amount/b.price;
+    if(qty>b.qty+1e-10||qty>s.qty+1e-10)continue;
+    const sellValue=qty*s.price;
+    if(sellValue<s.min||sellValue>s.max)continue;
+    const fees=amount*buyFee/100+sellValue*sellFee/100;
+    const profit=sellValue-amount-fees,pct=profit/amount*100;
+    if(Number.isFinite(profit)&&profit>=minProfit)out.push({b,s,common,qty,sellValue,fees,profit,pct});
+  }
+  return out.sort((a,b)=>b.profit-a.profit);
+}
+async function scan(){
+  let tk=$('scanToken').value,cur=$('scanCurrency').value;
+  const amount=Number($('scanAmount').value),minProfit=Number($('minProfit').value),bf=Number($('scanBuyFee').value),sf=Number($('scanSellFee').value),pf=$('paymentFilter').value;
+  try{findMatches([],{amount,minProfit,buyFee:bf,sellFee:sf,payment:pf})}catch(e){notify(e.message);return}
+  let src;try{src=await getOffers(tk,cur)}catch(e){$('modeBadge').textContent='● Нет связи с рынком';$('modeBadge').style.color='var(--red)';$('foundCount').textContent='—';$('scanResults').innerHTML='<div class="empty">'+esc(e.message)+'<br><br>Демо-объявления не подставляются вместо реальных.</div>';notify('Не удалось получить реальные объявления');return}
+  const out=findMatches(src.list,{amount,minProfit,buyFee:bf,sellFee:sf,payment:pf});
+  $('foundCount').textContent=out.length+' результатов';$('modeBadge').textContent=src.list.length?'● Данные получены':'● Нет объявлений';$('modeBadge').style.color=src.list.length?'var(--green)':'var(--amber)';
+  const updated=src.generatedAt&&Number.isFinite(Date.parse(src.generatedAt))?' · получено '+new Date(src.generatedAt).toLocaleTimeString():'';
+  $('scanResults').innerHTML='<div class="small muted" style="margin-bottom:8px">Источники: '+src.sources.map(x=>esc(x.source)+(x.ok?' ('+x.count+')':' — '+esc(x.error||'ошибка'))).join(' · ')+(src.cached?' · кэш':'')+esc(updated)+'</div>'+(out.length?out.map((x,i)=>`<div class="offer"><div class="row"><b>Связка #${i+1} · ${$('scanToken').value}/${$('scanCurrency').value}</b><b class="profit">+${fmt(x.profit)} ${$('scanCurrency').value}</b></div><div class="small muted" style="margin:5px 0">Купить у ${esc(x.b.name)} по ${x.b.price} → продать ${esc(x.s.name)} по ${x.s.price}</div><div>${x.common.map(p=>`<span class="tag">${esc(p)}</span>`).join('')}<span class="tag">Доходность ${fmt(x.pct)}%</span></div><div class="small muted" style="margin-top:6px">Объём: ${fmt(amount)} ${$('scanCurrency').value} · Количество: ${fmt(x.qty)} ${tk} · Расходы: ${fmt(x.fees)} · Лимиты и объём проверены</div><div class="small muted">Оценка по снимку объявлений, не гарантия исполнения. Перед сделкой перепроверь цену, лимиты и доступный остаток.</div></div>`).join(''):'<div class="empty">Реальные объявления получены, но подходящих связок по текущим параметрам нет. Измени сумму или фильтры.</div>');
+  if(src.sources.some(x=>!x.ok))notify('Часть бирж недоступна — смотри список источников');
+}
 function exportCSV(){let rows=[['date','type','asset','amount','gross','fees','profit'],...deals.map(d=>[d.date,d.type,d.asset,d.amount,d.gross,d.fees,d.profit])];download('p2p-monitor.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8')}
 function backup(){download('p2p-monitor-backup.json',JSON.stringify({deals,cards,createdAt:new Date().toISOString()},null,2),'application/json')}
 function download(name,data,type){try{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch(e){}
