@@ -19,7 +19,7 @@ const norm = m => {
   // UK Faster Payments and Russian SBP, or SEPA variants without proof.
   if (['BANK', 'BANKTRANSFER', 'LOCALBANKTRANSFER'].includes(compact)) return 'BANK';
   if (['SEPA', 'SEPA_TRANSFER'].includes(u)) return 'SEPA';
-  if (['SBP', 'СБП', 'СИСТЕМАБЫСТРЫХПЛАТЕЖЕЙ'].includes(compact)) return 'SBP';
+  if (['SBP', 'СБП', 'СИСТЕМАБЫСТРЫХПЛАТЕЖЕЙ'].includes(compact) || (compact.startsWith('SBP') && compact.includes('FASTBANKTRANSFER'))) return 'SBP';
   return u;
 };
 async function request(url, options = {}) {
