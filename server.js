@@ -14,7 +14,7 @@ const UA = 'Mozilla/5.0 (compatible; P2PMonitor/1.1)';
 
 const norm = m => {
   const u = String(m || '').normalize('NFKC').toUpperCase().trim();
-  const compact = u.replace(/[\\s._-]+/g, '');
+  const compact = u.replace(/[\s._-]+/g, '');
   // Only collapse well-known generic labels. Do not equate different banks,
   // UK Faster Payments and Russian SBP, or SEPA variants without proof.
   if (['BANK', 'BANKTRANSFER', 'LOCALBANKTRANSFER'].includes(compact)) return 'BANK';
