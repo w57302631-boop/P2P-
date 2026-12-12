@@ -189,7 +189,7 @@ function renderMatch(x,i,amount,token,fiat){
   const cell=(label,value)=>'<div class="detail-cell"><span>'+label+'</span><b>'+value+'</b></div>';
   const buyGross=amount, sellGross=x.sellValue;
   return '<article class="offer"><div class="offer-head"><b>Связка #'+(i+1)+' · '+esc(token)+'/'+esc(fiat)+'</b><div class="offer-price"><div class="profit">+'+fmt(x.profit)+' '+esc(fiat)+'</div><div class="small muted">'+fmt(x.pct)+'% чистыми</div></div></div>'+
-    '<div class="offer-route"><div class="route-box"><div class="route-label">ПОКУПКА · '+source(b)+'</div><b>'+trader(b)+'</b><b>'+fmt(b.price)+' '+esc(fiat)+' / '+esc(token)+'</b></div><div class="route-box"><div class="route-label">ПРОДАЖА · '+source(s)+'</div><b>'+trader(s)+'</b><b>'+fmt(s.price)+' '+esc(fiat)+' / '+esc(token)+'</b></div></div>'+
+    '<div class="offer-route"><div class="route-box"><div class="route-label">ПОКУПКА · '+source(b)+'</div>'+trader(b)+'<b>'+fmt(b.price)+' '+esc(fiat)+' / '+esc(token)+'</b></div><div class="route-box"><div class="route-label">ПРОДАЖА · '+source(s)+'</div>'+trader(s)+'<b>'+fmt(s.price)+' '+esc(fiat)+' / '+esc(token)+'</b></div></div>'+
     '<div class="source-line">'+methodTags+'<span class="tag">Объём '+fmt(amount)+' '+esc(fiat)+'</span><span class="tag">Количество '+fmt(x.qty)+' '+esc(token)+'</span></div>'+
     (broad?'<div class="small" style="color:var(--amber)">BANK — общее обозначение. Оно не подтверждает совпадение конкретного банка или платёжного маршрута.</div>':'')+
     '<details class="offer-details"><summary>Подробности объявления и расчёта</summary><div class="detail-grid">'+
