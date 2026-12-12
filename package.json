@@ -6,9 +6,10 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test:unit": "node --check server.js && node scripts/scanner-logic-test.js && node scripts/crypto-route-engine-test.js && node scripts/payment-normalization-test.js && node scripts/ui-regression-test.js",
+    "test:unit": "node --check server.js && node scripts/scanner-logic-test.js && node scripts/crypto-route-engine-test.js && node scripts/spot-adapter-test.js && node scripts/payment-normalization-test.js && node scripts/ui-regression-test.js",
     "test:api": "node scripts/api-smoke-test.js",
     "test:integration": "node scripts/integration-test.js",
+    "test:spot-integration": "node scripts/spot-integration-test.js",
     "test": "npm run test:unit && npm run test:api"
   },
   "engines": {
