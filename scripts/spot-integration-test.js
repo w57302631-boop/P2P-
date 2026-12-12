@@ -66,7 +66,7 @@ async function testProtectedSpotRouteEndpoint() {
     });
     const data = await response.json();
     if (!response.ok || !data.ok) throw new Error('Protected /spot-routes failed: HTTP ' + response.status + ' ' + JSON.stringify(data));
-    if (!Array.isArray(data.books) || data.books.length !== 3 || !Array.isArray(data.routes)) {
+    if (!Array.isArray(data.books) || data.books.length !== 3 || !Array.isArray(data.routes) || !Number.isFinite(data.snapshotSkewMs) || data.snapshotSkewMs > 3000) {
       throw new Error('Spot route endpoint returned an incomplete response');
     }
     console.log(JSON.stringify({ test: 'spot-route-endpoint', exchange: data.exchange, books: data.books.length, routes: data.routes.length }));
