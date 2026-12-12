@@ -5,7 +5,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 (async () => {
   const port = 18789;
   const child = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, PORT: String(port), SOURCES: 'none', RATE_LIMIT_MAX_REQUESTS: '4', API_TOKEN: 'smoke-test-token' },
+    env: { ...process.env, PORT: String(port), SOURCES: 'none', RATE_LIMIT_MAX_REQUESTS: '5', API_TOKEN: 'smoke-test-token' },
     stdio: ['ignore', 'ignore', 'pipe']
   });
   let stderr = '';
@@ -42,6 +42,10 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert.equal(unauthorizedSpot.status, 401, 'spot books must use the configured API token');
     const invalidSpot = await fetch(base + '/spot-books?exchange=unknown&symbols=BTC-USDT', { headers: { Authorization: 'Bearer smoke-test-token' } });
     assert.equal(invalidSpot.status, 400, 'unsupported spot exchange must be rejected');
+    const unauthorizedSpotRoute = await fetch(base + '/spot-routes?exchange=bybit&startAsset=USDT&amount=1000&feePct=0.1');
+    assert.equal(unauthorizedSpotRoute.status, 401, 'spot route calculation must require the configured API token');
+    const invalidSpotRoute = await fetch(base + '/spot-routes?exchange=bybit&startAsset=USDT&amount=0&feePct=0.1', { headers: { Authorization: 'Bearer smoke-test-token' } });
+    assert.equal(invalidSpotRoute.status, 400, 'invalid spot route amount must be rejected');
     const auth = { headers: { Authorization: 'Bearer smoke-test-token' } };
     const firstOffer = await fetch(base + '/offers?token=USDT&fiat=EUR', auth);
     const secondOffer = await fetch(base + '/offers?token=USDT&fiat=EUR', auth);
