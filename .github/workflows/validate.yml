@@ -1,0 +1,33 @@
+name: Validate P2P Monitor
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check server syntax
+        run: node --check server.js
+      - name: Check browser JavaScript syntax
+        run: |
+          node -e "const fs=require('fs');const html=fs.readFileSync('index.html','utf8');const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)];if(!scripts.length)throw new Error('No inline script found');for(const s of scripts)new Function(s[1]);console.log('Inline JavaScript syntax OK')"
+      - name: Smoke test server health endpoint
+        run: |
+          node server.js > /tmp/p2p-monitor.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:8080/health > /tmp/health.json; then break; fi
+            sleep 1
+          done
+          node -e "const h=require('/tmp/health.json');if(!h.ok||h.service!=='p2p-monitor')process.exit(1);console.log('Health endpoint OK:',h.service)"
