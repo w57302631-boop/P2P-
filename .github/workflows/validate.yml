@@ -35,5 +35,8 @@ jobs:
       - name: Scanner calculation regression tests
         run: node scripts/scanner-logic-test.js
 
+      - name: Payment normalization regression tests
+        run: node scripts/payment-normalization-test.js
+
       - name: Live adapter integration test (read-only)
         run: node scripts/integration-test.js
