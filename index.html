@@ -127,16 +127,6 @@ function delDeal(id){ask('Удалить сделку?',()=>{deals=deals.filter(
 function addCard(){let n=$('cName').value.trim(),l=$('cLast').value.trim();if(!n||!/^\d{4}$/.test(l)){notify('Нужно название и последние 4 цифры');return}cards.push({id:Date.now(),name:n,last:l,limit:+$('cLimit').value||0,period:$('cPeriod').value});localStorage.setItem('p2p_cards',JSON.stringify(cards));['cName','cLast','cLimit'].forEach(x=>$(x).value='');render();notify('Карта добавлена')}
 function delCard(id){ask('Удалить карту?',()=>{cards=cards.filter(x=>x.id!==id);save()})}
 function calculate(){let b=+$('buyPrice').value,s=+$('sellPrice').value,a=+$('calcAmount').value,bf=+$('calcBuyFee').value||0,sf=+$('calcSellFee').value||0,e=+$('calcExtra').value||0;if(!(b>0&&s>0&&a>0)){notify('Проверь цены и сумму');return}let q=a/b,sale=q*s,fees=a*bf/100+sale*sf/100+e,p=sale-a-fees;$('calcResult').textContent=fmt(p);$('calcResult').style.color=p>=0?'var(--green)':'var(--red)';$('calcInfo').textContent=`Количество: ${fmt(q)} · Продажа: ${fmt(sale)} · Расходы: ${fmt(fees)} · Доходность: ${fmt(p/a*100)}%`}
-const demoOffers=[
-{id:'DEMO-S1',side:1,price:.918,qty:5400,min:50,max:5000,pay:['BANK'],name:'Demo Seller A',rate:98,orders:420},
-{id:'DEMO-S2',side:1,price:.921,qty:3200,min:20,max:3000,pay:['BANK','SEPA'],name:'Demo Seller B',rate:96,orders:280},
-{id:'DEMO-S3',side:1,price:.925,qty:2100,min:100,max:2000,pay:['SEPA'],name:'Demo Seller C',rate:97,orders:310},
-{id:'DEMO-B1',side:0,price:.936,qty:4300,min:50,max:4000,pay:['BANK'],name:'Demo Buyer D',rate:99,orders:610},
-{id:'DEMO-B2',side:0,price:.932,qty:2700,min:20,max:2500,pay:['SEPA'],name:'Demo Buyer E',rate:97,orders:350},
-{id:'DEMO-B3',side:0,price:.929,qty:5000,min:100,max:4500,pay:['BANK','SEPA'],name:'Demo Buyer F',rate:95,orders:250}
-];
-const FIAT={EUR:.925,USD:1,RUB:80},TOK={USDT:1,BTC:90000,ETH:3000};
-function demoFor(t,c){let k=FIAT[c]/.925;return demoOffers.map(o=>({...o,price:+(o.price*k*TOK[t]).toPrecision(6),qty:o.qty/TOK[t],min:Math.round(o.min*k),max:Math.round(o.max*k),pay:c==='RUB'?o.pay.map(p=>p==='SEPA'?'SBP':p):o.pay}))}
 const SAME=/^https?:$/.test(location.protocol)?location.origin+'/offers':'';
 function offerEndpoint(base,t,c){let u=new URL(base,location.href);u.searchParams.set('token',t);u.searchParams.set('fiat',c);return u.toString()}
 async function getOffers(t,c){let own=localStorage.getItem('p2p_api'),u=own||SAME;if(!u)throw new Error('Сервер не подключён. Размести backend и укажи его адрес в настройках.');let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000),r;try{r=await fetch(offerEndpoint(u,t,c),{cache:'no-store',signal:controller.signal})}catch(e){throw new Error(e.name==='AbortError'?'Сервер не ответил за 15 секунд':'Не удалось связаться с сервером: '+(e.message||'ошибка сети'))}finally{clearTimeout(timer)}let j;try{j=await r.json()}catch{throw new Error('Сервер вернул не JSON-ответ')}if(!r.ok||!j.ok)throw new Error((j.error||'Источники не ответили')+' '+(j.sources||[]).filter(x=>!x.ok).map(x=>x.source+': '+x.error).join('; '));if(!Array.isArray(j.offers))throw new Error('Сервер вернул неизвестный формат котировок');return{list:j.offers,live:true,sources:j.sources||[],generatedAt:j.generatedAt,cached:!!j.cached}}
@@ -207,14 +197,14 @@ async function scan(){
   try{findMatches([],{amount,minProfit,buyFee:bf,sellFee:sf,payment:pf})}catch(e){notify(e.message);return}
   let src;try{src=await getOffers(tk,cur)}catch(e){$('modeBadge').textContent='● Нет связи с рынком';$('modeBadge').style.color='var(--red)';$('foundCount').textContent='—';$('scanResults').innerHTML='<div class="empty">'+esc(e.message)+'<br><br>Демо-объявления не подставляются вместо реальных.</div>';notify('Не удалось получить реальные объявления');return}
   const out=findMatches(src.list,{amount,minProfit,buyFee:bf,sellFee:sf,payment:pf});
-  $('foundCount').textContent=out.length+' результатов';$('modeBadge').textContent=src.list.length?'● Данные получены':'● Нет объявлений';$('modeBadge').style.color=src.list.length?'var(--green)':'var(--amber)';
+  const hasFailedSource=src.sources.some(x=>!x.ok);
+  $('foundCount').textContent=out.length+' результатов';$('modeBadge').textContent=hasFailedSource?'● Частичные данные':(src.list.length?'● Данные получены':'● Нет объявлений');$('modeBadge').style.color=hasFailedSource?'var(--amber)':(src.list.length?'var(--green)':'var(--amber)');
   const stamp=src.generatedAt&&Number.isFinite(Date.parse(src.generatedAt))?new Date(src.generatedAt):null;
   const age=stamp?Math.max(0,Math.round((Date.now()-stamp.getTime())/1000)):null;
   const updated=stamp?' · '+stamp.toLocaleString():'';
   const sourceLine=src.sources.map(x=>esc(x.source)+(x.ok?' ('+x.count+')':' — '+esc(x.error||'ошибка'))).join(' · ');
   const stale=age!==null&&age>60;
   $('scanResults').innerHTML='<div class="small muted" style="margin-bottom:8px">Источники: '+sourceLine+(src.cached?' · кэш':'')+esc(updated)+(age!==null?' · возраст '+age+' сек.':'')+'</div>'+(stale?'<div class="notice">Данные старше минуты. Обнови объявления перед любыми действиями.</div>':'')+(out.length?out.map((x,i)=>renderMatch(x,i,amount,tk,$('scanCurrency').value)).join(''):'<div class="empty">Реальные объявления получены, но подходящих связок по текущим параметрам нет. Измени сумму или фильтры.</div>');
-  if(src.sources.some(x=>!x.ok))notify('Часть бирж недоступна — смотри список источников');
   if(src.sources.some(x=>!x.ok))notify('Часть бирж недоступна — смотри список источников');
 }
 function exportCSV(){let rows=[['date','type','asset','amount','gross','fees','profit'],...deals.map(d=>[d.date,d.type,d.asset,d.amount,d.gross,d.fees,d.profit])];download('p2p-monitor.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8')}
