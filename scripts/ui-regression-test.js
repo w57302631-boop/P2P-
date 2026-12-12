@@ -14,7 +14,7 @@ const checks = [
   ['no demo market quotes in production UI', !/const demoOffers=/.test(html) && !/function demoFor\(/.test(html)],
   ['partial source status', /Частичные данные/.test(html)],
   ['single partial-source notification', (html.match(/Часть бирж недоступна/g) || []).length === 1],
-  ['Android WebView requires configured backend', /location\\.hostname!==\'appassets\\.androidplatform\\.net\'/.test(html)]
+  ['Android WebView requires configured backend', /location\.hostname!==\'appassets\.androidplatform\.net\'/.test(html)]
 ];
 for (const [name, ok] of checks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' ' + name);
