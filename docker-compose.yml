@@ -7,10 +7,31 @@ services:
       - .env
     environment:
       PORT: "8080"
-    ports:
-      - "127.0.0.1:8080:8080"
+    expose:
+      - "8080"
     read_only: true
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: p2p-monitor-caddy
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - p2p-monitor
+
+volumes:
+  caddy_data:
+  caddy_config:
