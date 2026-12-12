@@ -50,6 +50,13 @@ jobs:
       - name: API endpoint smoke tests
         run: node scripts/api-smoke-test.js
 
+      - name: Validate Docker Compose configuration
+        run: |
+          cp .env.example .env
+          sed -i 's/CHANGE_ME_TO_A_LONG_RANDOM_SECRET/ci-compose-test-secret/' .env
+          docker compose config -q
+          rm .env
+
       - name: Build and smoke-test deployment container
         run: |
           docker build -t p2p-monitor-ci .
