@@ -41,5 +41,8 @@ jobs:
       - name: Scanner UI regression tests
         run: node scripts/ui-regression-test.js
 
+      - name: API endpoint smoke tests
+        run: node scripts/api-smoke-test.js
+
       - name: Live adapter integration test (read-only)
         run: node scripts/integration-test.js
