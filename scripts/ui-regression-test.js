@@ -15,6 +15,8 @@ const checks = [
   ['partial source status', /Частичные данные/.test(html)],
   ['single partial-source notification', (html.match(/Часть бирж недоступна/g) || []).length === 1],
   ['Android WebView requires configured backend', /location\.hostname!==\'appassets\.androidplatform\.net\'/.test(html)]
+,
+  ['custom backend requires HTTPS', /function saveApi\(\)\{[^}]*https:\\/\\//i.test(html)]
 ];
 for (const [name, ok] of checks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' ' + name);
