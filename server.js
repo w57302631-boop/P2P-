@@ -178,10 +178,10 @@ const server=http.createServer(async(req,res)=>{
     const exchange=(u.searchParams.get('exchange')||'').toLowerCase();
     const startAsset=(u.searchParams.get('startAsset')||'').toUpperCase();
     const amountRaw=u.searchParams.get('amount')||'';
-    const feeRaw=u.searchParams.get('feePct')||'';
-    const amount=Number(amountRaw),feePct=Number(feeRaw);
+    const feeRaw=u.searchParams.get('feePct')||'',minProfitRaw=u.searchParams.get('minProfit')??'0';
+    const amount=Number(amountRaw),feePct=Number(feeRaw),minProfit=Number(minProfitRaw);
     if(!SUPPORTED_SPOT_EXCHANGES.includes(exchange))return send(res,400,{ok:false,error:'unsupported_spot_exchange',supported:SUPPORTED_SPOT_EXCHANGES});
-    if(!['USDT','BTC','ETH'].includes(startAsset)||!amountRaw||!Number.isFinite(amount)||amount<=0||!feeRaw||!Number.isFinite(feePct)||feePct<0||feePct>10)return send(res,400,{ok:false,error:'invalid_spot_route_parameters'});
+    if(!['USDT','BTC','ETH'].includes(startAsset)||!amountRaw||!Number.isFinite(amount)||amount<=0||!feeRaw||!Number.isFinite(feePct)||feePct<0||feePct>10||!Number.isFinite(minProfit)||minProfit<0)return send(res,400,{ok:false,error:'invalid_spot_route_parameters'});
     const symbols=['BTC-USDT','ETH-BTC','ETH-USDT'];
     const results=await Promise.all(symbols.map(async symbol=>{
       const [base,quote]=symbol.split('-');
@@ -192,8 +192,8 @@ const server=http.createServer(async(req,res)=>{
     const errors=results.filter(x=>!x.ok).map(({symbol,error})=>({symbol,error}));
     if(errors.length)return send(res,503,{ok:false,error:'spot_market_data_incomplete',exchange,books:books.map(b=>({symbol:b.symbol,timestamp:b.timestamp})),errors});
     const now=Date.now();
-    const routes=findCycles({books,startAsset,inputAmount:amount,feeRates:{[exchange]:feePct/100},maxHops:3,minProfit:0,maxBookAgeMs:10000,now});
-    return send(res,200,{ok:true,exchange,startAsset,inputAmount:amount,feePct,books:books.map(b=>({symbol:b.symbol,timestamp:b.timestamp,timestampSource:b.timestampSource||'exchange',bid:b.bids[0][0],ask:b.asks[0][0]})),routes,generatedAt:new Date(now).toISOString()});
+    const routes=findCycles({books,startAsset,inputAmount:amount,feeRates:{[exchange]:feePct/100},maxHops:3,minProfit,maxBookAgeMs:10000,now});
+    return send(res,200,{ok:true,exchange,startAsset,inputAmount:amount,feePct,minProfit,books:books.map(b=>({symbol:b.symbol,timestamp:b.timestamp,timestampSource:b.timestampSource||'exchange',bid:b.bids[0][0],ask:b.asks[0][0]})),routes,generatedAt:new Date(now).toISOString()});
   }
   if(isSpotBooks){
     const exchange=(u.searchParams.get('exchange')||'').toLowerCase();
