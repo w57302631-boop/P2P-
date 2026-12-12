@@ -88,7 +88,7 @@ function htxPayment(payment) {
   if (typeof payment === 'string' || typeof payment === 'number') {
     const value = String(payment).trim();
     if (!value) return '';
-    return /^\\d+$/.test(value) ? 'HTX:' + value : norm(value);
+    return /^\d+$/.test(value) ? 'HTX:' + value : norm(value);
   }
   if (!payment || typeof payment !== 'object') return '';
   const label = payment.name || payment.paymentName || payment.payMethodName;
