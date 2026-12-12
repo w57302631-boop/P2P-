@@ -12,10 +12,14 @@ const TIMEOUT = Math.max(1000, Number(process.env.REQUEST_TIMEOUT_MS || 10000));
 const cache = new Map();
 const UA = 'Mozilla/5.0 (compatible; P2PMonitor/1.1)';
 
-const norm = m => { const u = String(m || '').toUpperCase().trim();
-  if (u.includes('SEPA')) return 'SEPA';
-  if (u.includes('SBP') || u.includes('FASTER')) return 'SBP';
-  if (u.includes('BANK')) return 'BANK';
+const norm = m => {
+  const u = String(m || '').normalize('NFKC').toUpperCase().trim();
+  const compact = u.replace(/[\\s._-]+/g, '');
+  // Only collapse well-known generic labels. Do not equate different banks,
+  // UK Faster Payments and Russian SBP, or SEPA variants without proof.
+  if (['BANK', 'BANKTRANSFER', 'LOCALBANKTRANSFER'].includes(compact)) return 'BANK';
+  if (['SEPA', 'SEPA_TRANSFER'].includes(u)) return 'SEPA';
+  if (['SBP', 'СБП', 'СИСТЕМАБЫСТРЫХПЛАТЕЖЕЙ'].includes(compact)) return 'SBP';
   return u;
 };
 async function request(url, options = {}) {
@@ -49,11 +53,21 @@ async function okx(token, fiat, side) {
 }
 let BYBIT_PAYMENT_MAP={};
 try { BYBIT_PAYMENT_MAP=JSON.parse(process.env.BYBIT_PAYMENT_MAP||'{}'); } catch { console.warn('BYBIT_PAYMENT_MAP: неверный JSON; ID способов оплаты Bybit останутся отдельными'); }
-function bybitPayment(id) { const key=String(id); return BYBIT_PAYMENT_MAP[key] ? norm(BYBIT_PAYMENT_MAP[key]) : 'BYBIT:'+key; }
+function bybitPayment(payment) {
+  if (payment && typeof payment === 'object') {
+    const label = payment.paymentConfig?.paymentName || payment.paymentName || payment.name;
+    if (typeof label === 'string' && label.trim()) return norm(label);
+    const id = payment.paymentType ?? payment.id;
+    const key = String(id ?? 'unknown');
+    return BYBIT_PAYMENT_MAP[key] ? norm(BYBIT_PAYMENT_MAP[key]) : 'BYBIT:'+key;
+  }
+  const key = String(payment);
+  return BYBIT_PAYMENT_MAP[key] ? norm(BYBIT_PAYMENT_MAP[key]) : 'BYBIT:'+key;
+}
 async function bybit(token, fiat, side) {
   const j = await request('https://api2.bybit.com/fiat/otc/item/online', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({userId:'',tokenId:token,currencyId:fiat,payment:[],side,size:'20',page:'1',amount:'',authMaker:false,canTrade:false}) });
   if (!j.result || !Array.isArray(j.result.items)) throw new Error('Bybit: изменился формат ответа');
-  return j.result.items.map(x => ({ id:'BB-'+x.id, side:side==='1'?1:0, price:+x.price, qty:+x.lastQuantity, min:+x.minAmount, max:+x.maxAmount, pay:(x.payments||[]).map(bybitPayment), name:'Bybit · '+x.nickName, rate:+x.recentExecuteRate||0, orders:+x.recentOrderNum||0 }));
+  return j.result.items.map(x => ({ id:'BB-'+x.id, side:side==='1'?1:0, price:+x.price, qty:+x.lastQuantity, min:+x.minAmount, max:+x.maxAmount, pay:((Array.isArray(x.paymentTerms)&&x.paymentTerms.length)?x.paymentTerms:(x.payments||[])).map(bybitPayment), name:'Bybit · '+x.nickName, rate:+x.recentExecuteRate||0, orders:+x.recentOrderNum||0 }));
 }
 async function mexc(token, fiat, side) {
   const key=process.env.MEXC_API_KEY, secret=process.env.MEXC_API_SECRET;
