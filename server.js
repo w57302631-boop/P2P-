@@ -1,0 +1,107 @@
+// P2P Monitor — сервер данных. Node.js 18+, без npm-зависимостей.
+// GET /offers?token=USDT&fiat=EUR; GET /health
+'use strict';
+const crypto = require('crypto');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const PORT = Number(process.env.PORT || 8080);
+const SOURCES = (process.env.SOURCES || 'bybit,okx,htx').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+const TTL = Math.max(0, Number(process.env.CACHE_TTL_MS || 15000));
+const TIMEOUT = Math.max(1000, Number(process.env.REQUEST_TIMEOUT_MS || 10000));
+const cache = new Map();
+const UA = 'Mozilla/5.0 (compatible; P2PMonitor/1.1)';
+
+const norm = m => { const u = String(m || '').toUpperCase().trim();
+  if (u.includes('SEPA')) return 'SEPA';
+  if (u.includes('SBP') || u.includes('FASTER')) return 'SBP';
+  if (u.includes('BANK')) return 'BANK';
+  return u;
+};
+async function request(url, options = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT);
+  try {
+    const r = await fetch(url, { ...options, signal: controller.signal, headers: { 'User-Agent': UA, ...(options.headers || {}) } });
+    const body = await r.text();
+    if (!r.ok) throw new Error(`HTTP ${r.status}: ${body.slice(0,180)}`);
+    let data; try { data = JSON.parse(body); } catch { throw new Error('Биржа вернула некорректный JSON'); }
+    return data;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error(`Тайм-аут запроса (${TIMEOUT} мс)`);
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+function validOffers(items, source) {
+  if (!Array.isArray(items)) throw new Error('Неожиданный формат ответа биржи');
+  return items.map(o => ({
+    id: String(o.id || ''), side: Number(o.side), price: Number(o.price), qty: Number(o.qty),
+    min: Number(o.min || 0), max: Number(o.max || 0),
+    pay: [...new Set((Array.isArray(o.pay) ? o.pay : []).map(norm).filter(Boolean))],
+    name: String(o.name || source), rate: Number(o.rate || 0), orders: Number(o.orders || 0), source
+  })).filter(o => o.id && (o.side === 0 || o.side === 1) && Number.isFinite(o.price) && o.price > 0 && Number.isFinite(o.qty) && o.qty > 0 && Number.isFinite(o.min) && o.min >= 0 && Number.isFinite(o.max) && o.max > 0 && o.max >= o.min);
+}
+async function okx(token, fiat, side) {
+  const q = new URLSearchParams({ quoteCurrency: fiat.toLowerCase(), baseCurrency: token.toLowerCase(), side, paymentMethod: 'all', userType: 'all', receivingAds: 'false' });
+  const j = await request('https://www.okx.com/v3/c2c/tradingOrders/books?' + q);
+  if (!j.data || !Array.isArray(j.data[side])) throw new Error('OKX: изменился формат ответа');
+  return j.data[side].map(x => ({ id:'OKX-'+x.id, side:side==='sell'?1:0, price:+x.price, qty:+x.availableAmount, min:+x.quoteMinAmountPerOrder, max:+x.quoteMaxAmountPerOrder, pay:(x.paymentMethods||[]).map(norm), name:'OKX · '+x.nickName, rate:Math.round((+x.completedRate||0)*100), orders:+x.completedOrderQuantity||0 }));
+}
+async function bybit(token, fiat, side) {
+  const j = await request('https://api2.bybit.com/fiat/otc/item/online', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({userId:'',tokenId:token,currencyId:fiat,payment:[],side,size:'20',page:'1',amount:'',authMaker:false,canTrade:false}) });
+  if (!j.result || !Array.isArray(j.result.items)) throw new Error('Bybit: изменился формат ответа');
+  return j.result.items.map(x => ({ id:'BB-'+x.id, side:side==='1'?1:0, price:+x.price, qty:+x.lastQuantity, min:+x.minAmount, max:+x.maxAmount, pay:(x.payments||[]).map(p=>'BYBIT-'+p), name:'Bybit · '+x.nickName, rate:+x.recentExecuteRate||0, orders:+x.recentOrderNum||0 }));
+}
+async function mexc(token, fiat, side) {
+  const key=process.env.MEXC_API_KEY, secret=process.env.MEXC_API_SECRET;
+  if (!key || !secret) throw new Error('MEXC пропущена: не заданы серверные ключи чтения');
+  const q=new URLSearchParams({fiatUnit:fiat,coinId:token,side,page:'1',allowTrade:'false',timestamp:Date.now()});
+  q.append('signature',crypto.createHmac('sha256',secret).update(q.toString()).digest('hex'));
+  const j=await request('https://api.mexc.com/api/v3/fiat/market/ads/pagination?'+q,{headers:{'X-MEXC-APIKEY':key}});
+  if (j.code !== 0 || !Array.isArray(j.data)) throw new Error('MEXC: '+(j.msg||'неожиданный ответ'));
+  return j.data.map(x=>({id:'MEXC-'+x.advNo,side:side==='SELL'?1:0,price:+x.price,qty:+x.availableQuantity,min:+x.minSingleTransAmount,max:+x.maxSingleTransAmount,pay:String(x.payMethod||'').split(',').filter(Boolean).map(p=>'MEXC-'+p),name:'MEXC · '+(x.merchant&&x.merchant.nickName),rate:Math.round((+(x.merchantStatistics&&x.merchantStatistics.completeRate)||0)*100),orders:+(x.merchantStatistics&&x.merchantStatistics.doneLastMonthCount)||0}));
+}
+const HTX_COIN={BTC:1,USDT:2,ETH:3};
+let HTX_FIAT={RUB:11};
+try { HTX_FIAT={...HTX_FIAT,...JSON.parse(process.env.HTX_FIAT_IDS||'{}')}; } catch { console.warn('HTX_FIAT_IDS: неверный JSON; используются только RUB'); }
+async function htx(token,fiat,tradeType) {
+  if (!HTX_COIN[token] || !HTX_FIAT[fiat]) return [];
+  const q=new URLSearchParams({coinId:HTX_COIN[token],currency:HTX_FIAT[fiat],tradeType,currPage:1,payMethod:0,acceptOrder:0,blockType:'general',online:1,range:0,onlyTradable:'false',isFollowed:'false'});
+  const j=await request('https://www.htx.com/-/x/otc/v1/data/trade-market?'+q);
+  if (!Array.isArray(j.data)) throw new Error('HTX: изменился формат ответа');
+  return j.data.map(x=>({id:'HTX-'+x.id,side:tradeType==='sell'?1:0,price:+x.price,qty:+x.tradeCount,min:+x.minTradeLimit,max:+x.maxTradeLimit,pay:(x.payMethods||[]).map(m=>norm(m.name||m.payMethodId)),name:'HTX · '+x.userName,rate:Math.round(+x.orderCompleteRate||0),orders:+x.tradeMonthTimes||0}));
+}
+const adapters={
+  bybit:async(t,f)=>[...(await bybit(t,f,'1')),...(await bybit(t,f,'0'))],
+  okx:async(t,f)=>[...(await okx(t,f,'sell')),...(await okx(t,f,'buy'))],
+  mexc:async(t,f)=>[...(await mexc(t,f,'SELL')),...(await mexc(t,f,'BUY'))],
+  htx:async(t,f)=>[...(await htx(t,f,'sell')),...(await htx(t,f,'buy'))]
+};
+async function offers(token,fiat) {
+  const key=token+':'+fiat, hit=cache.get(key);
+  if (hit && Date.now()-hit.time<TTL) return {...hit.value,cached:true};
+  const names=SOURCES.filter(s=>adapters[s]);
+  const results=await Promise.all(names.map(async source=>{
+    try { const raw=await adapters[source](token,fiat); const list=validOffers(raw,source); return {source,ok:true,count:list.length,list}; }
+    catch(e) { return {source,ok:false,count:0,list:[],error:String(e.message||e)}; }
+  }));
+  const list=results.flatMap(x=>x.list);
+  const ok=results.filter(x=>x.ok).length;
+  const value={ok:ok>0,offers:list,sources:results.map(({source,ok,count,error})=>({source,ok,count,...(error?{error}: {})})),generatedAt:new Date().toISOString(),cached:false};
+  if (ok>0) cache.set(key,{time:Date.now(),value});
+  return value;
+}
+function send(res,status,obj){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Allow-Headers':'Content-Type'});res.end(JSON.stringify(obj));}
+const server=http.createServer(async(req,res)=>{
+  const u=new URL(req.url,'http://localhost');
+  if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Allow-Headers':'Content-Type'});return res.end();}
+  if(req.method!=='GET') return send(res,405,{ok:false,error:'method_not_allowed'});
+  if(u.pathname==='/'||u.pathname==='/index.html') return fs.readFile(path.join(__dirname,'index.html'),(e,d)=>{if(e)return send(res,500,{ok:false,error:'index.html not found'});res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(d);});
+  if(u.pathname==='/health') return send(res,200,{ok:true,service:'p2p-monitor',sources:SOURCES,uptime:Math.round(process.uptime())});
+  if(u.pathname!=='/offers') return send(res,404,{ok:false,error:'not_found'});
+  const token=(u.searchParams.get('token')||'USDT').toUpperCase(),fiat=(u.searchParams.get('fiat')||'EUR').toUpperCase();
+  if(!/^[A-Z0-9]{2,12}$/.test(token)||!/^[A-Z]{3}$/.test(fiat))return send(res,400,{ok:false,error:'invalid_parameters'});
+  try { const data=await offers(token,fiat); return send(res,data.ok?200:503,data); }
+  catch(e){return send(res,502,{ok:false,error:String(e.message||e),offers:[],sources:[]});}
+});
+server.listen(PORT,()=>console.log(`P2P Monitor listening on ${PORT}; sources=${SOURCES.join(',')}`));

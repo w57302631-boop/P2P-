@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1017">
+<title>P2P Monitor</title>
+<style>
+:root{--bg:#0b1017;--panel:#111a25;--panel2:#172433;--line:#263648;--txt:#e8eef6;--muted:#91a2b6;--green:#29d69a;--red:#ff6978;--blue:#79b2ff;--amber:#f4c66a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.app{max-width:980px;margin:auto;padding:14px 12px 90px}
+header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 18px}.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800}.logo{height:34px;width:34px;border-radius:11px;background:linear-gradient(135deg,#29d69a,#168cba);display:grid;place-items:center;color:#06140e;font-weight:900}.mode{font-size:11px;color:var(--amber);background:#302817;border:1px solid #5b4927;padding:5px 9px;border-radius:99px}
+h1{font-size:24px;letter-spacing:-.6px;margin:6px 0 3px}h2{font-size:17px;margin:0}h3{font-size:14px;margin:0 0 8px}.sub{color:var(--muted);font-size:12px;margin:0 0 18px}
+.nav{display:flex;gap:7px;overflow:auto;padding:2px 0 15px;scrollbar-width:none}.nav button{white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:9px 12px;border-radius:10px;font-size:12px}.nav button.active{color:var(--green);border-color:#286b56;background:#153129}
+.view{display:none}.view.active{display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px;min-width:0}.label{font-size:11px;color:var(--muted)}.metric{font-size:21px;font-weight:800;margin-top:4px}.green{color:var(--green)}.red{color:var(--red)}.muted{color:var(--muted)}.small{font-size:11px}.section{margin-top:18px}.head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.btn{border:0;border-radius:10px;background:var(--green);color:#06150f;padding:10px 13px;font-weight:750;font-size:12px}.btn.alt{background:var(--panel2);border:1px solid var(--line);color:var(--txt)}.btn.danger{background:#3a2028;color:#ff9aa4;border:1px solid #69313d}.btn:disabled{opacity:.5}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:grid;gap:5px}.field.full{grid-column:1/-1}.field label{font-size:11px;color:var(--muted)}.field input,.field select{width:100%;min-width:0;padding:10px;background:#0b141e;border:1px solid var(--line);border-radius:9px;color:var(--txt);outline:none}.field input:focus,.field select:focus{border-color:var(--green)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.result{padding:12px;border:1px solid #245a48;background:#102820;border-radius:12px;margin-top:12px}.result strong{font-size:20px;color:var(--green)}.offer{padding:12px 0;border-bottom:1px solid var(--line)}.offer:last-child{border-bottom:0}.tag{display:inline-block;font-size:10px;padding:3px 7px;border-radius:99px;background:#1a2a3a;color:#a8c9ef;margin:2px 3px 2px 0}.profit{font-weight:800;color:var(--green)}.empty{text-align:center;color:var(--muted);padding:20px 8px;font-size:12px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}.table{width:100%;border-collapse:collapse;min-width:500px;font-size:12px}.table th,.table td{padding:10px;text-align:left;border-bottom:1px solid var(--line)}.table th{color:var(--muted);background:#14202d}.table tr:last-child td{border-bottom:0}
+.bottom{display:none}.notice{font-size:11px;color:var(--amber);background:#2b2518;border:1px solid #554525;border-radius:10px;padding:10px;margin-top:12px}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#e8eef6;color:#0b1017;border-radius:10px;padding:10px 14px;font-weight:700;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20}.toast.show{opacity:1}.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:30}.modal.show{display:flex}.modal .card{width:100%;max-width:460px}.modal textarea{width:100%;height:180px;margin:10px 0;background:#0b141e;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:8px;font:11px monospace}.bar{height:6px;background:#0b141e;border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--green)}footer{font-size:10px;color:#718398;margin:22px 2px}
+@media(min-width:700px){.app{padding:24px}.grid{grid-template-columns:repeat(4,1fr)}.two{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}}
+@media(max-width:650px){.nav{display:none}.bottom{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;bottom:0;left:0;right:0;z-index:10;background:#0e1721;border-top:1px solid var(--line);padding:7px 4px calc(7px + env(safe-area-inset-bottom))}.bottom button{border:0;background:none;color:var(--muted);font-size:10px;padding:5px 1px;display:grid;gap:3px;justify-items:center}.bottom button span{font-size:17px}.bottom button.active{color:var(--green)}.app{padding:12px 11px 90px}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand"><div class="logo">P</div>P2P Monitor</div><div class="mode" id="modeBadge">● Сервер не подключён</div></header>
+<nav class="nav" id="topNav"></nav>
+<main>
+<section class="view active" id="dashboard">
+<h1>Обзор</h1><p class="sub">Учёт сделок и поиск потенциальных P2P-возможностей.</p>
+<div class="grid">
+<div class="card"><div class="label">Чистая прибыль</div><div class="metric green" id="totalProfit">0</div><div class="small muted">по журналу сделок</div></div>
+<div class="card"><div class="label">Количество сделок</div><div class="metric" id="dealCount">0</div></div>
+<div class="card"><div class="label">Оборот</div><div class="metric" id="turnover">0</div></div>
+<div class="card"><div class="label">Средняя прибыль</div><div class="metric" id="average">0</div></div>
+</div>
+<div class="two">
+<div class="section"><div class="head"><h2>Последние сделки</h2><button class="btn alt" onclick="go('journal')">Журнал</button></div><div class="card" id="recent"><div class="empty">Сделок пока нет.</div></div></div>
+<div class="section"><div class="head"><h2>Быстрый доступ</h2></div><div class="card" style="display:grid;gap:9px"><button class="btn" onclick="go('scanner')">⌕ Найти P2P-связки</button><button class="btn alt" onclick="go('calculator')">％ Калькулятор спреда</button><button class="btn alt" onclick="go('journal')">＋ Добавить сделку</button><div class="small muted">Поиск использует реальные объявления подключённых бирж. Если сервер недоступен, демо-котировки не подставляются.</div></div></div>
+</div></section>
+
+<section class="view" id="scanner">
+<h1>Поиск связок</h1><p class="sub">Сопоставление предложений покупки и продажи USDT с проверкой лимитов и платёжных методов.</p>
+<div class="card">
+<div class="fields">
+<div class="field"><label>Криптовалюта</label><select id="scanToken"><option>USDT</option><option>BTC</option><option>ETH</option></select></div>
+<div class="field"><label>Фиатная валюта</label><select id="scanCurrency"><option>EUR</option><option>USD</option><option>RUB</option></select></div>
+<div class="field"><label>Сумма для проверки (фиат)</label><input id="scanAmount" type="number" value="500" min="1"></div>
+<div class="field"><label>Минимальная чистая прибыль</label><input id="minProfit" type="number" value="2" step="0.01"></div>
+<div class="field"><label>Комиссия покупки (%)</label><input id="scanBuyFee" type="number" value="0" step="0.01"></div>
+<div class="field"><label>Комиссия продажи (%)</label><input id="scanSellFee" type="number" value="0" step="0.01"></div>
+<div class="field full"><label>Платёжный метод</label><select id="paymentFilter"><option value="any">Любой общий метод</option><option value="BANK">BANK</option><option value="SEPA">SEPA</option><option value="SBP">СБП</option></select></div>
+</div>
+<button class="btn" style="margin-top:13px;width:100%" onclick="scan()">⌕ Запустить поиск</button>
+<div class="notice">Для поиска нужны реальные объявления с подключённого сервера. Если сервер или биржи недоступны, приложение покажет ошибку и не подменит котировки демо-данными.</div>
+</div>
+<div class="section"><div class="head"><h2>Найденные связки</h2><span class="tag" id="foundCount">0 результатов</span></div><div class="card" id="scanResults"><div class="empty">Настрой параметры и запусти поиск.</div></div></div>
+<div class="small muted section">Алгоритм проверяет общий платёжный метод, минимальную/максимальную сумму объявления и доступное количество криптовалюты. Результат — оценка, а не гарантия исполнения.</div>
+</section>
+
+<section class="view" id="calculator"><h1>Калькулятор спреда</h1><p class="sub">Оценка прибыли с учётом комиссий и дополнительных расходов.</p>
+<div class="card"><div class="fields">
+<div class="field"><label>Цена покупки</label><input id="buyPrice" type="number" step="any" placeholder="0.918"></div>
+<div class="field"><label>Цена продажи</label><input id="sellPrice" type="number" step="any" placeholder="0.936"></div>
+<div class="field"><label>Сумма покупки</label><input id="calcAmount" type="number" step="any" placeholder="500"></div>
+<div class="field"><label>Комиссия покупки (%)</label><input id="calcBuyFee" type="number" value="0"></div>
+<div class="field"><label>Комиссия продажи (%)</label><input id="calcSellFee" type="number" value="0"></div>
+<div class="field"><label>Другие расходы</label><input id="calcExtra" type="number" value="0"></div>
+</div><button class="btn" style="margin-top:12px" onclick="calculate()">Рассчитать</button><div class="result"><div class="small muted">Оценочная чистая прибыль</div><strong id="calcResult">—</strong><div class="small muted" id="calcInfo">Заполни поля.</div></div></div>
+</section>
+
+<section class="view" id="journal"><h1>Журнал сделок</h1><p class="sub">Локальная история и фактический финансовый результат.</p>
+<div class="card"><h2>Новая сделка</h2><div class="fields" style="margin-top:12px">
+<div class="field"><label>Дата</label><input type="date" id="dDate"></div>
+<div class="field"><label>Тип</label><select id="dType"><option>P2P</option><option>Криптоарбитраж</option><option>Другое</option></select></div>
+<div class="field"><label>Актив / пара</label><input id="dAsset" placeholder="USDT/EUR"></div>
+<div class="field"><label>Оборот</label><input id="dAmount" type="number"></div>
+<div class="field"><label>Прибыль до расходов</label><input id="dGross" type="number" step="any"></div>
+<div class="field"><label>Комиссии и расходы</label><input id="dFees" type="number" value="0"></div>
+<div class="field full"><label>Карта (для учёта лимита)</label><select id="dCard"></select></div><div class="field full"><label>Заметка</label><input id="dNote" placeholder="Необязательно"></div>
+</div><button class="btn" style="margin-top:12px" onclick="addDeal()">Сохранить сделку</button></div>
+<div class="section"><div class="head"><h2>История</h2><button class="btn alt" onclick="exportCSV()">Экспорт CSV</button></div><div class="card" id="dealList"><div class="empty">Сделок пока нет.</div></div></div>
+</section>
+
+<section class="view" id="cards"><h1>Карты и лимиты</h1><p class="sub">Не сохраняй полный номер карты, CVV или банковские пароли.</p>
+<div class="card"><h2>Добавить карту</h2><div class="fields" style="margin-top:12px">
+<div class="field"><label>Название</label><input id="cName" placeholder="Основная карта"></div>
+<div class="field"><label>Последние 4 цифры</label><input id="cLast" maxlength="4" inputmode="numeric" placeholder="1234"></div>
+<div class="field"><label>Лимит</label><input id="cLimit" type="number"></div>
+<div class="field"><label>Период</label><select id="cPeriod"><option>в день</option><option>в неделю</option><option>в месяц</option></select></div>
+</div><button class="btn" style="margin-top:12px" onclick="addCard()">Добавить карту</button></div>
+<div class="section"><h2>Сохранённые карты</h2><div id="cardList" class="section"><div class="empty">Карты не добавлены.</div></div></div>
+</section>
+
+<section class="view" id="settings"><h1>Настройки</h1><p class="sub">Версия для HTML-конструктора APK.</p>
+<div class="card"><h3>Хранение</h3><p class="small muted">Сделки и карты сохраняются в локальном хранилище WebView на устройстве. Если конструктор APK отключает localStorage, включи поддержку DOM Storage.</p><button class="btn alt" onclick="backup()">Резервная копия JSON</button><button class="btn alt" style="margin-top:9px" onclick="importDlg()">Восстановить из копии</button><button class="btn danger" style="margin-top:9px" onclick="wipe()">Удалить все данные</button></div>
+<div class="card section"><h3>Подключение реального рынка</h3><p class="small muted">Для получения живых объявлений требуется серверный посредник с публичными интерфейсами бирж. Секретные ключи нельзя помещать в HTML или APK: их можно извлечь из приложения. </p><div class="field"><label>Адрес вашего сервера (необязательно)</label><input id="apiUrl" placeholder="Пусто — тот же сервер, что и приложение"></div><button class="btn alt" style="margin-top:9px" onclick="saveApi()">Сохранить адрес</button><p class="small muted">Сервер должен отвечать на GET /offers?token=USDT&amp;fiat=EUR объектом {ok, offers, sources, generatedAt}. Без адреса серверного API поиск реальных объявлений недоступен. Демо-котировки не используются в результатах поиска.</p></div>
+<div class="card section"><h3>Информация</h3><p class="small muted">P2P Monitor — инструмент аналитики и учёта. Не выполняет сделки, переводы или автоматическую торговлю. Возможная прибыль не гарантируется.</p></div>
+</section>
+</main><footer>P2P Monitor · Mobile MVP · данные локально на устройстве</footer>
+</div>
+<nav class="bottom" id="bottom">
+<button data-go="dashboard" class="active"><span>⌂</span>Обзор</button><button data-go="scanner"><span>⌕</span>Поиск</button><button data-go="calculator"><span>％</span>Спред</button><button data-go="journal"><span>▤</span>Сделки</button><button data-go="cards"><span>▣</span>Карты</button><button data-go="settings"><span>⚙</span>Ещё</button>
+</nav><div class="toast" id="toast"></div><div class="modal" id="modal"><div class="card"><h3 id="mTitle"></h3><div class="small muted" id="mText"></div><textarea id="mArea"></textarea><div class="row"><button class="btn alt" onclick="closeM()">Отмена</button><button class="btn" id="mOk">OK</button></div></div></div>
+<script>
+const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(Number(n)||0),today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+let deals=load('p2p_deals',[]),cards=load('p2p_cards',[]);
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+function save(){localStorage.setItem('p2p_deals',JSON.stringify(deals));localStorage.setItem('p2p_cards',JSON.stringify(cards));render()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function modal(title,text,area,ok,cb){$('mTitle').textContent=title;$('mText').textContent=text;let a=$('mArea');a.style.display=area===null?'none':'block';a.value=area||'';a.readOnly=!cb||area==='';if(cb&&area==='')a.readOnly=false;$('mOk').textContent=ok;$('mOk').onclick=()=>{let v=a.value;closeM();cb&&cb(v)};$('modal').classList.add('show')}
+function closeM(){$('modal').classList.remove('show')}
+function ask(t,cb){modal(t,'',null,'Удалить',cb)}
+function period(c){let d=new Date(),from=new Date(d);if(c.period==='в неделю')from.setDate(d.getDate()-((d.getDay()+6)%7));else if(c.period==='в месяц')from.setDate(1);from.setHours(0,0,0,0);return deals.filter(x=>x.card==c.id&&new Date(x.date+'T12:00')>=from).reduce((a,x)=>a+x.amount,0)}
+function notify(s){let t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2100)}
+const pages=['dashboard','scanner','calculator','journal','cards','settings'],names={dashboard:'Обзор',scanner:'Поиск связок',calculator:'Калькулятор',journal:'Журнал',cards:'Карты',settings:'Настройки'};
+$('topNav').innerHTML=pages.map((p,i)=>`<button data-go="${p}" class="${!i?'active':''}">${names[p]}</button>`).join('');
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+function go(p){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===p));document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('active',b.dataset.go===p));window.scrollTo(0,0);render()}
+$('dDate').value=today();
+function render(){let sum=deals.reduce((a,d)=>a+d.profit,0),turn=deals.reduce((a,d)=>a+d.amount,0);$('totalProfit').textContent=fmt(sum);$('totalProfit').className='metric '+(sum>=0?'green':'red');$('dealCount').textContent=deals.length;$('turnover').textContent=fmt(turn);$('average').textContent=fmt(deals.length?sum/deals.length:0);
+$('recent').innerHTML=deals.length?deals.slice(0,4).map(d=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><b>${esc(d.asset)}</b><div class="small muted">${esc(d.date)} · ${esc(d.type)}</div></div><b class="${d.profit>=0?'green':'red'}">${fmt(d.profit)}</b></div>`).join(''):'<div class="empty">Сделок пока нет.</div>';
+$('dealList').innerHTML=deals.length?`<div class="tablewrap"><table class="table"><thead><tr><th>Дата</th><th>Актив</th><th>Оборот</th><th>Прибыль</th><th></th></tr></thead><tbody>${deals.map(d=>`<tr><td>${esc(d.date)}</td><td>${esc(d.asset)}<br><span class="muted">${esc(d.type)}</span></td><td>${fmt(d.amount)}</td><td class="${d.profit>=0?'green':'red'}">${fmt(d.profit)}</td><td><button class="btn danger" onclick="delDeal(${d.id})">×</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Сделок пока нет.</div>';
+$('cardList').innerHTML=cards.length?cards.map(c=>`<div class="card row" style="margin-bottom:8px"><div><b>${esc(c.name)}</b><div class="small muted">•••• ${c.last} · использовано ${fmt(period(c))} из ${fmt(c.limit)} ${esc(c.period)}</div>${c.limit?`<div class="bar"><i style="width:${Math.min(100,period(c)/c.limit*100)}%;${period(c)>c.limit?'background:var(--red)':''}"></i></div>`:''}</div><button class="btn danger" onclick="delCard(${c.id})">Удалить</button></div>`).join(''):'<div class="empty">Карты не добавлены.</div>';let sel=$('dCard'),v=sel.value;sel.innerHTML='<option value="">Без карты</option>'+cards.map(c=>`<option value="${c.id}">${esc(c.name)} •••• ${c.last}</option>`).join('');sel.value=v}
+function addDeal(){let a=+$('dAmount').value,g=+$('dGross').value,f=+$('dFees').value||0,c=cards.find(x=>x.id==$('dCard').value);if(c&&c.limit&&period(c)+a>c.limit)notify('Внимание: лимит карты будет превышен');if(!(a>0)||$('dGross').value===''){notify('Заполни оборот и прибыль');return}deals.unshift({id:Date.now(),date:$('dDate').value||today(),type:$('dType').value,asset:$('dAsset').value||'—',amount:a,gross:g,fees:f,profit:g-f,card:$('dCard').value,note:$('dNote').value});save();['dAsset','dAmount','dGross','dNote'].forEach(x=>$(x).value='');$('dFees').value=0;notify('Сделка сохранена')}
+function delDeal(id){ask('Удалить сделку?',()=>{deals=deals.filter(x=>x.id!==id);save()})}
+function addCard(){let n=$('cName').value.trim(),l=$('cLast').value.trim();if(!n||!/^\d{4}$/.test(l)){notify('Нужно название и последние 4 цифры');return}cards.push({id:Date.now(),name:n,last:l,limit:+$('cLimit').value||0,period:$('cPeriod').value});localStorage.setItem('p2p_cards',JSON.stringify(cards));['cName','cLast','cLimit'].forEach(x=>$(x).value='');render();notify('Карта добавлена')}
+function delCard(id){ask('Удалить карту?',()=>{cards=cards.filter(x=>x.id!==id);save()})}
+function calculate(){let b=+$('buyPrice').value,s=+$('sellPrice').value,a=+$('calcAmount').value,bf=+$('calcBuyFee').value||0,sf=+$('calcSellFee').value||0,e=+$('calcExtra').value||0;if(!(b>0&&s>0&&a>0)){notify('Проверь цены и сумму');return}let q=a/b,sale=q*s,fees=a*bf/100+sale*sf/100+e,p=sale-a-fees;$('calcResult').textContent=fmt(p);$('calcResult').style.color=p>=0?'var(--green)':'var(--red)';$('calcInfo').textContent=`Количество: ${fmt(q)} · Продажа: ${fmt(sale)} · Расходы: ${fmt(fees)} · Доходность: ${fmt(p/a*100)}%`}
+const demoOffers=[
+{id:'DEMO-S1',side:1,price:.918,qty:5400,min:50,max:5000,pay:['BANK'],name:'Demo Seller A',rate:98,orders:420},
+{id:'DEMO-S2',side:1,price:.921,qty:3200,min:20,max:3000,pay:['BANK','SEPA'],name:'Demo Seller B',rate:96,orders:280},
+{id:'DEMO-S3',side:1,price:.925,qty:2100,min:100,max:2000,pay:['SEPA'],name:'Demo Seller C',rate:97,orders:310},
+{id:'DEMO-B1',side:0,price:.936,qty:4300,min:50,max:4000,pay:['BANK'],name:'Demo Buyer D',rate:99,orders:610},
+{id:'DEMO-B2',side:0,price:.932,qty:2700,min:20,max:2500,pay:['SEPA'],name:'Demo Buyer E',rate:97,orders:350},
+{id:'DEMO-B3',side:0,price:.929,qty:5000,min:100,max:4500,pay:['BANK','SEPA'],name:'Demo Buyer F',rate:95,orders:250}
+];
+const FIAT={EUR:.925,USD:1,RUB:80},TOK={USDT:1,BTC:90000,ETH:3000};
+function demoFor(t,c){let k=FIAT[c]/.925;return demoOffers.map(o=>({...o,price:+(o.price*k*TOK[t]).toPrecision(6),qty:o.qty/TOK[t],min:Math.round(o.min*k),max:Math.round(o.max*k),pay:c==='RUB'?o.pay.map(p=>p==='SEPA'?'SBP':p):o.pay}))}
+const SAME=/^https?:$/.test(location.protocol)?location.origin+'/offers':'';
+function offerEndpoint(base,t,c){let u=new URL(base,location.href);u.searchParams.set('token',t);u.searchParams.set('fiat',c);return u.toString()}
+async function getOffers(t,c){let own=localStorage.getItem('p2p_api'),u=own||SAME;if(!u)throw new Error('Сервер не подключён. Размести backend и укажи его адрес в настройках.');let r;try{r=await fetch(offerEndpoint(u,t,c),{cache:'no-store',signal:AbortSignal.timeout(15000)})}catch(e){throw new Error('Не удалось связаться с сервером: '+(e.message||'ошибка сети'))}let j;try{j=await r.json()}catch{throw new Error('Сервер вернул не JSON-ответ')}if(!r.ok||!j.ok)throw new Error((j.error||'Источники не ответили')+' '+(j.sources||[]).filter(x=>!x.ok).map(x=>x.source+': '+x.error).join('; '));if(!Array.isArray(j.offers))throw new Error('Сервер вернул неизвестный формат котировок');return{list:j.offers,live:true,sources:j.sources||[],generatedAt:j.generatedAt,cached:!!j.cached}}
+function saveApi(){let u=$('apiUrl').value.trim();if(u&&!/^https?:\/\//.test(u)){notify('Адрес должен начинаться с http(s)://');return}u?localStorage.setItem('p2p_api',u):localStorage.removeItem('p2p_api');notify(u?'Адрес сервера сохранён':'Адрес сервера очищен')}
+async function scan(){let tk=$('scanToken').value,cur=$('scanCurrency').value,amount=+$('scanAmount').value,minProfit=+$('minProfit').value||0,bf=+$('scanBuyFee').value||0,sf=+$('scanSellFee').value||0,pf=$('paymentFilter').value;if(!(amount>0)){notify('Укажи сумму');return}let src;try{src=await getOffers(tk,cur)}catch(e){$('modeBadge').textContent='● Нет связи с рынком';$('modeBadge').style.color='var(--red)';$('foundCount').textContent='—';$('scanResults').innerHTML='<div class="empty">'+esc(e.message)+'<br><br>Демо-объявления не подставляются вместо реальных.</div>';notify('Не удалось получить реальные объявления');return}
+let buys=src.list.filter(x=>x.side==1),sells=src.list.filter(x=>x.side==0),out=[];
+for(let b of buys)for(let s of sells){let common=b.pay.filter(p=>s.pay.includes(p));if(!common.length)continue;if(pf!=='any'&&!common.includes(pf))continue;if(amount<b.min||amount>b.max)continue;let qty=amount/b.price;if(qty>b.qty||qty>s.qty)continue;let sellValue=qty*s.price;if(sellValue<s.min||sellValue>s.max)continue;let fees=amount*bf/100+sellValue*sf/100,profit=sellValue-amount-fees,pct=profit/amount*100;if(profit>=minProfit)out.push({b,s,common,qty,sellValue,fees,profit,pct})}
+out.sort((a,b)=>b.profit-a.profit);$('foundCount').textContent=out.length+' результатов';$('modeBadge').textContent=src.list.length?'● Данные получены':'● Нет объявлений';$('modeBadge').style.color=src.list.length?'var(--green)':'var(--amber)';
+$('scanResults').innerHTML='<div class="small muted" style="margin-bottom:8px">Источники: '+src.sources.map(x=>esc(x.source)+(x.ok?' ('+x.count+')':' — '+esc(x.error||'ошибка'))).join(' · ')+(src.cached?' · кэш':'')+'</div>'+(out.length?out.map((x,i)=>`<div class="offer"><div class="row"><b>Связка #${i+1} · ${$('scanToken').value}/${$('scanCurrency').value}</b><b class="profit">+${fmt(x.profit)} ${$('scanCurrency').value}</b></div><div class="small muted" style="margin:5px 0">Купить у ${esc(x.b.name)} по ${x.b.price} → продать ${esc(x.s.name)} по ${x.s.price}</div><div>${x.common.map(p=>`<span class="tag">${p}</span>`).join('')}<span class="tag">Доходность ${fmt(x.pct)}%</span></div><div class="small muted" style="margin-top:6px">Объём: ${fmt(amount)} ${$('scanCurrency').value} · Количество: ${fmt(x.qty)} ${tk} · Расходы: ${fmt(x.fees)} · Лимиты и объём доступны</div><div class="small muted">Исполнение не гарантировано; перед сделкой проверь актуальное объявление вручную.</div></div>`).join(''):'<div class="empty">Реальные объявления получены, но подходящих связок по текущим параметрам нет. Измени сумму или фильтры.</div>');
+if(src.sources.some(x=>!x.ok))notify('Часть бирж недоступна — смотри список источников');
+$('modeBadge').textContent=src.list.length?'● Данные получены':'● Нет объявлений';$('modeBadge').style.color=src.list.length?'var(--green)':'var(--amber)'}
+function exportCSV(){let rows=[['date','type','asset','amount','gross','fees','profit'],...deals.map(d=>[d.date,d.type,d.asset,d.amount,d.gross,d.fees,d.profit])];download('p2p-monitor.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv;charset=utf-8')}
+function backup(){download('p2p-monitor-backup.json',JSON.stringify({deals,cards,createdAt:new Date().toISOString()},null,2),'application/json')}
+function download(name,data,type){try{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch(e){}
+modal(name,'Если файл не скачался, скопируй текст и сохрани его вручную.',data,'Копировать',v=>{(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>notify('Скопировано')).catch(()=>{$('mArea').select();document.execCommand('copy');notify('Скопировано')})})}
+function importDlg(){modal('Восстановление','Вставь содержимое резервной копии JSON. Текущие данные будут заменены.','','Восстановить',v=>{try{let j=JSON.parse(v);if(!Array.isArray(j.deals)||!Array.isArray(j.cards))throw 0;deals=j.deals;cards=j.cards;save();notify('Данные восстановлены')}catch(e){notify('Неверный формат копии')}})}
+function wipe(){ask('Удалить все сделки и карты?',()=>{deals=[];cards=[];save();notify('Данные удалены')})}
+$('apiUrl').value=localStorage.getItem('p2p_api')||'';render();
+</script>
+</body></html>
