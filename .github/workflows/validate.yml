@@ -1,4 +1,4 @@
-name: Validate P2P Monitor
+name: Validate P2P Monitor # live adapter integration v2
 
 on:
   push:
