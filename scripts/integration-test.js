@@ -45,8 +45,8 @@ async function testSource(source, fiat, port) {
     console.log(JSON.stringify({
       test: 'adapter', source, fiat, offers: rows.length,
       withPaymentMethods: rows.filter(o => o.pay.length).length,
-      buySide: rows.filter(o => o.side === 1).length,
-      sellSide: rows.filter(o => o.side === 0).length,
+      buySide: rows.filter(o => o.side === 0).length,
+      sellSide: rows.filter(o => o.side === 1).length,
       paymentExamples: [...new Set(rows.flatMap(o => o.pay))].slice(0, 8)
     }));
   } finally {

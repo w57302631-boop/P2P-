@@ -154,7 +154,8 @@ function findMatches(offers,options){
   if(!Number.isFinite(buyFee)||buyFee<0||buyFee>100||!Number.isFinite(sellFee)||sellFee<0||sellFee>100)throw new Error('Комиссии должны быть от 0 до 100%');
   if(!Array.isArray(offers))return [];
   const valid=offers.filter(o=>o&&[0,1].includes(o.side)&&Number.isFinite(o.price)&&o.price>0&&Number.isFinite(o.qty)&&o.qty>0&&Number.isFinite(o.min)&&o.min>=0&&Number.isFinite(o.max)&&o.max>0&&o.max>=o.min&&Array.isArray(o.pay));
-  const buys=valid.filter(o=>o.side===1),sells=valid.filter(o=>o.side===0),out=[];
+  // Canonical adapter contract: side 0 = advertiser buys crypto; side 1 = advertiser sells crypto.
+  const buys=valid.filter(o=>o.side===0),sells=valid.filter(o=>o.side===1),out=[];
   for(const b of buys)for(const s of sells){
     const common=[...new Set(b.pay.filter(p=>typeof p==='string'&&p&&s.pay.includes(p)))];
     if(!common.length||(payment!=='any'&&!common.includes(payment)))continue;

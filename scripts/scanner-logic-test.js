@@ -6,8 +6,9 @@ const html = fs.readFileSync('index.html', 'utf8');
 const match = html.match(/function findMatches\(offers,options\)\{([\s\S]*?)\n\}/);
 assert.ok(match, 'findMatches must exist in index.html');
 const findMatches = vm.runInNewContext('(function(offers,options){' + match[1] + '\n})');
-const buy = {id:'buy-1',side:1,price:0.9,qty:600,min:100,max:1000,pay:['BANK'],name:'Seller'};
-const sell = {id:'sell-1',side:0,price:0.95,qty:600,min:100,max:1000,pay:['BANK'],name:'Buyer'};
+// Canonical adapter contract: side 0 = buy crypto; side 1 = sell crypto.
+const buy = {id:'buy-1',side:0,price:0.9,qty:600,min:100,max:1000,pay:['BANK'],name:'Buyer'};
+const sell = {id:'sell-1',side:1,price:0.95,qty:600,min:100,max:1000,pay:['BANK'],name:'Seller'};
 const opts = {amount:500,minProfit:0,buyFee:0,sellFee:0,payment:'any'};
 let rows = findMatches([buy,sell],opts);
 assert.equal(rows.length,1,'valid buy/sell pair should match');
