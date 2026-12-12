@@ -3,6 +3,7 @@
 const DEPTH = 50;
 const TIMEOUT_MS = 8000;
 const SUPPORTED_SPOT_EXCHANGES = ['bybit', 'okx', 'htx', 'mexc'];
+const BYBIT_SPOT_API_BASE = String(process.env.BYBIT_SPOT_API_BASE || 'https://api.bybit.eu').replace(/\\/+$/, '');
 
 async function requestJson(url) {
   const controller = new AbortController();
@@ -69,7 +70,7 @@ async function fetchSpotBook(exchangeInput, baseInput, quoteInput) {
 
   if (exchange === 'bybit') {
     const params = new URLSearchParams({ category: 'spot', symbol: base + quote, limit: String(DEPTH) });
-    const json = await requestJson('https://api.bybit.com/v5/market/orderbook?' + params);
+    const json = await requestJson(BYBIT_SPOT_API_BASE + '/v5/market/orderbook?' + params);
     if (json.retCode !== 0 || !json.result) throw new Error('Bybit: ' + (json.retMsg || 'неожиданный ответ'));
     return normalizeSpotBook({
       exchange, base, quote, bids: json.result.b, asks: json.result.a,
