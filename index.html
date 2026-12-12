@@ -146,7 +146,7 @@ async function checkServer(){
   }catch(e){out.textContent=e.name==='AbortError'?'Проверка превысила 10 секунд':'Ошибка подключения: '+(e.message||'сеть недоступна');out.style.color='var(--red)'}
   finally{clearTimeout(timer)}
 }
-function saveApi(){let u=$('apiUrl').value.trim();if(u&&!/^https?:\/\//.test(u)){notify('Адрес должен начинаться с http(s)://');return}u?localStorage.setItem('p2p_api',u):localStorage.removeItem('p2p_api');notify(u?'Адрес сервера сохранён':'Адрес сервера очищен')}
+function saveApi(){let u=$('apiUrl').value.trim();if(u&&!/^https:\/\//i.test(u)){notify('Адрес должен начинаться с https://');return}u?localStorage.setItem('p2p_api',u):localStorage.removeItem('p2p_api');notify(u?'Адрес сервера сохранён':'Адрес сервера очищен')}
 function findMatches(offers,options){
   const {amount,minProfit=0,buyFee=0,sellFee=0,payment='any'}=options||{};
   if(!Number.isFinite(amount)||amount<=0)throw new Error('Сумма должна быть больше нуля');
