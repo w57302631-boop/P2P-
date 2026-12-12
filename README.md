@@ -13,7 +13,7 @@
 5. Проверка объявлений: `/offers?token=USDT&fiat=EUR`.
 
 ## Развёртывание backend в контейнере
-В репозитории есть `Dockerfile`. Собери образ командой `docker build -t p2p-monitor .`, затем запусти `docker run --rm -p 8080:8080 -e SOURCES=bybit,okx,htx -e API_TOKEN=CHANGE_ME_TO_A_LONG_RANDOM_SECRET p2p-monitor`. Для публичного использования поставь перед контейнером HTTPS reverse proxy или используй платформу, которая автоматически выдаёт HTTPS. Не публикуй MEXC API-ключи в клиентском приложении; если они понадобятся, задавай их только в серверных переменных окружения.
+В репозитории есть `Dockerfile`, `docker-compose.yml` и `.env.example`. На сервере скопируй `.env.example` в `.env`, замени `API_TOKEN` на длинный случайный секрет (например, сгенерированный `openssl rand -hex 32`), затем выполни `docker compose up -d --build`. Проверка: `curl http://127.0.0.1:8080/health`. Контейнер слушает только localhost; для публичного доступа настрой HTTPS reverse proxy на домене и направь его на `127.0.0.1:8080`. В Android настройках укажи `https://твой-домен/offers` и тот же токен. Файл `.env` исключён из Git и Docker build context; не загружай его в репозиторий. Не публикуй MEXC API-ключи в клиентском приложении; если они понадобятся, задавай их только в серверных переменных окружения.
 
 ## Источники и переменные
 По умолчанию включены `bybit,okx,htx`. MEXC можно добавить отдельно через `SOURCES=bybit,okx,htx,mexc`.
