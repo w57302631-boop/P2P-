@@ -11,6 +11,8 @@ const TTL = Math.max(0, Number(process.env.CACHE_TTL_MS || 15000));
 const TIMEOUT = Math.max(1000, Number(process.env.REQUEST_TIMEOUT_MS || 10000));
 const cache = new Map();
 const pending = new Map();
+const MAX_CACHE_ENTRIES = 100;
+const MAX_ACTIVE_MARKET_QUERIES = 4;
 const UA = 'Mozilla/5.0 (compatible; P2PMonitor/1.1)';
 
 const norm = m => {
@@ -115,7 +117,11 @@ async function loadOffers(token,fiat) {
   const list=results.flatMap(x=>x.list);
   const ok=results.filter(x=>x.ok).length;
   const value={ok:ok>0,offers:list,sources:results.map(({source,ok,count,error})=>({source,ok,count,...(error?{error}: {})})),generatedAt:new Date().toISOString(),cached:false};
-  if (ok>0) cache.set(key,{time:Date.now(),value});
+  if (ok>0) {
+    for (const [cacheKey, entry] of cache) if (Date.now()-entry.time >= TTL) cache.delete(cacheKey);
+    if (!cache.has(key) && cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value);
+    cache.set(key,{time:Date.now(),value});
+  }
   return value;
 }
 function send(res,status,obj){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Allow-Headers':'Content-Type'});res.end(JSON.stringify(obj));}
@@ -128,6 +134,8 @@ const server=http.createServer(async(req,res)=>{
   if(u.pathname!=='/offers') return send(res,404,{ok:false,error:'not_found'});
   const token=(u.searchParams.get('token')||'USDT').toUpperCase(),fiat=(u.searchParams.get('fiat')||'EUR').toUpperCase();
   if(!/^[A-Z0-9]{2,12}$/.test(token)||!/^[A-Z]{3}$/.test(fiat))return send(res,400,{ok:false,error:'invalid_parameters'});
+  const marketKey=token+':'+fiat;
+  if(!pending.has(marketKey)&&pending.size>=MAX_ACTIVE_MARKET_QUERIES)return send(res,429,{ok:false,error:'too_many_market_queries',message:'Сервер занят обработкой других запросов. Повтори попытку через несколько секунд.'});
   try { const data=await offers(token,fiat); return send(res,data.ok?200:503,data); }
   catch(e){return send(res,502,{ok:false,error:String(e.message||e),offers:[],sources:[]});}
 });
