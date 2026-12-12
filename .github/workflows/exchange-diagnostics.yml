@@ -1,0 +1,28 @@
+name: Live Exchange Diagnostics
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/diagnose-exchanges.js'
+      - '.github/workflows/exchange-diagnostics.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check diagnostic script
+        run: node --check scripts/diagnose-exchanges.js
+      - name: Query public P2P endpoints (read-only)
+        run: node scripts/diagnose-exchanges.js
