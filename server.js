@@ -10,6 +10,7 @@ const SOURCES = (process.env.SOURCES || 'bybit,okx,htx').split(',').map(x => x.t
 const TTL = Math.max(0, Number(process.env.CACHE_TTL_MS || 15000));
 const TIMEOUT = Math.max(1000, Number(process.env.REQUEST_TIMEOUT_MS || 10000));
 const cache = new Map();
+const pending = new Map();
 const UA = 'Mozilla/5.0 (compatible; P2PMonitor/1.1)';
 
 const norm = m => {
@@ -96,6 +97,14 @@ const adapters={
   htx:async(t,f)=>[...(await htx(t,f,'sell')),...(await htx(t,f,'buy'))]
 };
 async function offers(token,fiat) {
+  const key=token+':'+fiat;
+  if (pending.has(key)) return {...await pending.get(key),coalesced:true};
+  const task=loadOffers(token,fiat);
+  pending.set(key,task);
+  try { return await task; }
+  finally { if (pending.get(key)===task) pending.delete(key); }
+}
+async function loadOffers(token,fiat) {
   const key=token+':'+fiat, hit=cache.get(key);
   if (hit && Date.now()-hit.time<TTL) return {...hit.value,cached:true};
   const names=SOURCES.filter(s=>adapters[s]);
