@@ -27,7 +27,7 @@ async function main() {
         spreadPct: (book.asks[0][0] / book.bids[0][0] - 1) * 100
       });
     } catch (error) {
-      if (/HTTP 403:[\\s\\S]*block access from your country/i.test(error.message)) {
+      if (/HTTP 403:[\s\S]*block access from your country/i.test(error.message)) {
         regionBlocked.push(exchange);
         console.log('SPOT INTEGRATION SKIP: ' + exchange + ' is geo-blocked from this CI runner.');
         continue;
