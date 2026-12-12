@@ -5,7 +5,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 (async () => {
   const port = 18789;
   const child = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, PORT: String(port), SOURCES: 'none', RATE_LIMIT_MAX_REQUESTS: '3' },
+    env: { ...process.env, PORT: String(port), SOURCES: 'none', RATE_LIMIT_MAX_REQUESTS: '3', API_TOKEN: 'smoke-test-token' },
     stdio: ['ignore', 'ignore', 'pipe']
   });
   let stderr = '';
