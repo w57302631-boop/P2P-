@@ -5,16 +5,23 @@ const vm = require('node:vm');
 const source = fs.readFileSync('server.js','utf8');
 const normMatch = source.match(/const norm = m => \{[\s\S]*?\n\};/);
 const bybitMatch = source.match(/function bybitPayment\(payment\) \{[\s\S]*?\n\}/);
-assert.ok(normMatch && bybitMatch,'payment normalization functions must exist');
+const htxMatch = source.match(/function htxPayment\(payment\) \{[\s\S]*?\n\}/);
+assert.ok(normMatch && bybitMatch && htxMatch,'payment normalization functions must exist');
 function load(map) {
   const context = { BYBIT_PAYMENT_MAP: map };
-  vm.runInNewContext(normMatch[0]+'\n'+bybitMatch[0]+'\nthis.api={norm,bybitPayment};',context);
+  vm.runInNewContext(normMatch[0]+'\n'+bybitMatch[0]+'\n'+htxMatch[0]+'\nthis.api={norm,bybitPayment,htxPayment};',context);
   return context.api;
 }
 const api = load({});
 assert.equal(api.bybitPayment('752'),'BYBIT:752','unknown public Bybit IDs must remain opaque');
 assert.equal(api.bybitPayment({paymentType:'65'}),'BYBIT:65','object IDs without labels must remain opaque');
 assert.equal(api.bybitPayment({paymentConfig:{paymentName:'Bank Transfer'}}),'BANK','documented payment name must normalize');
+assert.equal(api.bybitPayment({paymentConfigVo:{paymentName:'SEPA'}}),'SEPA','alternate documented payment config shape must normalize');
+assert.equal(api.htxPayment({name:'Bank Transfer'}),'BANK','HTX named payment method must normalize');
+assert.equal(api.htxPayment({payMethodId:14}),'HTX:14','HTX opaque numeric IDs must be namespaced');
+assert.equal(api.htxPayment('14'),'HTX:14','HTX string IDs must be namespaced');
+assert.equal(api.htxPayment('SEPA'),'SEPA','HTX descriptive payment strings must normalize');
+assert.equal(api.htxPayment({}), '', 'missing HTX payment data must be omitted safely');
 assert.equal(api.bybitPayment({paymentName:'SEPA Instant'}),'SEPA INSTANT','specific SEPA variant must remain distinct');
 assert.equal(api.norm('FASTER PAYMENTS'),'FASTER PAYMENTS','UK Faster Payments must not become SBP');
 assert.equal(api.norm('SBP - FAST BANK TRANSFER'),'SBP','explicit SBP label must normalize');
