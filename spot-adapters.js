@@ -3,7 +3,7 @@
 const DEPTH = 50;
 const TIMEOUT_MS = 8000;
 const SUPPORTED_SPOT_EXCHANGES = ['bybit', 'okx', 'htx', 'mexc'];
-const BYBIT_SPOT_API_BASE = String(process.env.BYBIT_SPOT_API_BASE || 'https://api.bybit.eu').replace(/\\/+$/, '');
+const BYBIT_SPOT_API_BASE = String(process.env.BYBIT_SPOT_API_BASE || 'https://api.bybit.eu').replace(/\/+$/, '');
 
 async function requestJson(url) {
   const controller = new AbortController();
