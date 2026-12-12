@@ -196,5 +196,5 @@ const server=http.createServer(async(req,res)=>{
   try { const data=await offers(token,fiat); return send(res,data.ok?200:503,data); }
   catch(e){return send(res,502,{ok:false,error:String(e.message||e),offers:[],sources:[]});}
 });
-if(!API_TOKEN)console.warn('WARNING: API_TOKEN is unset; /offers is not authenticated.');
+if(!API_TOKEN)console.warn('WARNING: API_TOKEN is unset; /offers and /spot-books are not authenticated.');
 server.listen(PORT,()=>console.log(`P2P Monitor listening on ${PORT}; sources=${SOURCES.join(',')}`));
