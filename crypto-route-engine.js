@@ -21,7 +21,7 @@ function normalizeBook(book) {
   if (!exchange || !base || !quote || base === quote || !Number.isFinite(timestamp)) return null;
   const bids = normalizeLevels(book.bids, true);
   const asks = normalizeLevels(book.asks, false);
-  if (!bids.length || !asks.length) return null;
+  if (!bids.length || !asks.length || bids[0][0] >= asks[0][0]) return null;
   return { ...book, id: String(book.id || exchange + ':' + base + '-' + quote), exchange, base, quote, timestamp, bids, asks };
 }
 
