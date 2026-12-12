@@ -191,9 +191,11 @@ const server=http.createServer(async(req,res)=>{
     const books=results.filter(x=>x.ok).map(x=>x.book);
     const errors=results.filter(x=>!x.ok).map(({symbol,error})=>({symbol,error}));
     if(errors.length)return send(res,503,{ok:false,error:'spot_market_data_incomplete',exchange,books:books.map(b=>({symbol:b.symbol,timestamp:b.timestamp})),errors});
+    const timestamps=books.map(b=>b.timestamp),snapshotSkewMs=Math.max(...timestamps)-Math.min(...timestamps);
+    if(snapshotSkewMs>3000)return send(res,503,{ok:false,error:'spot_snapshots_out_of_sync',snapshotSkewMs,errors:[]});
     const now=Date.now();
     const routes=findCycles({books,startAsset,inputAmount:amount,feeRates:{[exchange]:feePct/100},maxHops:3,minProfit,maxBookAgeMs:10000,now});
-    return send(res,200,{ok:true,exchange,startAsset,inputAmount:amount,feePct,minProfit,books:books.map(b=>({symbol:b.symbol,timestamp:b.timestamp,timestampSource:b.timestampSource||'exchange',bid:b.bids[0][0],ask:b.asks[0][0]})),routes,generatedAt:new Date(now).toISOString()});
+    return send(res,200,{ok:true,exchange,startAsset,inputAmount:amount,feePct,minProfit,snapshotSkewMs,books:books.map(b=>({symbol:b.symbol,timestamp:b.timestamp,timestampSource:b.timestampSource||'exchange',bid:b.bids[0][0],ask:b.asks[0][0]})),routes,generatedAt:new Date(now).toISOString()});
   }
   if(isSpotBooks){
     const exchange=(u.searchParams.get('exchange')||'').toLowerCase();
