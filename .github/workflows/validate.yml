@@ -31,3 +31,6 @@ jobs:
             sleep 1
           done
           node -e "const h=require('/tmp/health.json');if(!h.ok||h.service!=='p2p-monitor')process.exit(1);console.log('Health endpoint OK:',h.service)"
+
+      - name: Live adapter integration test (read-only)
+        run: node scripts/integration-test.js
