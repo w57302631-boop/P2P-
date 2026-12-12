@@ -54,7 +54,7 @@ h1{font-size:24px;letter-spacing:-.6px;margin:6px 0 3px}h2{font-size:17px;margin
 </div>
 <div class="fields" id="spotFields" style="display:none">
 <div class="field"><label>Биржа</label><select id="spotExchange"><option value="bybit">Bybit</option><option value="okx">OKX</option><option value="htx">HTX</option><option value="mexc">MEXC</option></select></div>
-<div class="field"><label>Стартовый актив</label><select id="spotStartAsset"><option>USDT</option><option>BTC</option><option>ETH</option></select></div>
+<div class="field"><label>Стартовый актив</label><select id="spotStartAsset" onchange="toggleScanMode()"><option>USDT</option><option>BTC</option><option>ETH</option></select></div>
 <div class="field"><label>Стартовая сумма</label><input id="spotAmount" type="number" value="1000" min="0.000001" step="any"></div>
 <div class="field"><label>Комиссия тейкера (%)</label><input id="spotFee" type="number" min="0" max="10" step="any" placeholder="Например, 0.1"></div>
 <div class="field"><label>Минимальная прибыль в стартовом активе</label><input id="spotMinProfit" type="number" value="0" min="0" step="any"></div>
@@ -112,7 +112,7 @@ h1{font-size:24px;letter-spacing:-.6px;margin:6px 0 3px}h2{font-size:17px;margin
 </nav><div class="toast" id="toast"></div><div class="modal" id="modal"><div class="card"><h3 id="mTitle"></h3><div class="small muted" id="mText"></div><textarea id="mArea"></textarea><div class="row"><button class="btn alt" onclick="closeM()">Отмена</button><button class="btn" id="mOk">OK</button></div></div></div>
 <script>
 const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(Number(n)||0),fmtAsset=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8}).format(Number(n)||0),today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
-let deals=load('p2p_deals',[]),cards=load('p2p_cards',[]);
+let deals=load('p2p_deals',[]),cards=load('p2p_cards',[]),lastSpotAsset='USDT';
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 function save(){localStorage.setItem('p2p_deals',JSON.stringify(deals));localStorage.setItem('p2p_cards',JSON.stringify(cards));render()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -218,7 +218,10 @@ function toggleScanMode(){
   const spot=$('scanMode').value==='spot';
   $('p2pFields').style.display=spot?'none':'grid';
   $('spotFields').style.display=spot?'grid':'none';
-  $('scannerSubtitle').textContent=spot?'Поиск циклов USDT → BTC → ETH → USDT внутри одной биржи по реальным spot-стаканам.':'Сопоставление предложений покупки и продажи с проверкой лимитов и платёжных методов.';
+  const asset=$('spotStartAsset').value,defaults={USDT:'1000',BTC:'0.01',ETH:'0.1'};
+  if(asset!==lastSpotAsset){if($('spotAmount').value===defaults[lastSpotAsset])$('spotAmount').value=defaults[asset];lastSpotAsset=asset}
+  const cycle=asset==='USDT'?'USDT → BTC → ETH → USDT':asset==='BTC'?'BTC → ETH → USDT → BTC':'ETH → USDT → BTC → ETH';
+  $('scannerSubtitle').textContent=spot?'Поиск цикла '+cycle+' внутри одной биржи по реальным spot-стаканам.':'Сопоставление предложений покупки и продажи с проверкой лимитов и платёжных методов.';
   $('scanNotice').textContent=spot?'Укажи свою комиссию тейкера. Считаем по трём реальным стаканам одной биржи; комиссии вывода и перевода между биржами пока не учитываются.':'Для поиска нужны реальные P2P-объявления с подключённого сервера. Демо-котировки не подставляются.';
 }
 async function scanSpot(){
@@ -230,7 +233,7 @@ async function scanSpot(){
     $('modeBadge').textContent='● Ошибка spot-данных';$('modeBadge').style.color='var(--red)';$('foundCount').textContent='—';
     $('scanResults').innerHTML='<div class="empty">'+esc(error.message)+'</div>';notify('Не удалось получить spot-данные');return
   }
-  const routes=data.routes||[],bookLine=(data.books||[]).map(b=>esc(b.symbol)+' bid '+fmtAsset(b.bid)+' / ask '+fmtAsset(b.ask)).join(' · ');
+  const routes=data.routes||[],bookLine=(data.books||[]).map(b=>esc(b.symbol)+' bid '+fmtAsset(b.bid)+' / ask '+fmtAsset(b.ask)+' · '+Math.max(0,Math.round((Date.now()-b.timestamp)/1000))+' сек.').join(' · ');
   $('foundCount').textContent=routes.length+' маршрутов';$('modeBadge').textContent=routes.length?'● Найдены spot-маршруты':'● Нет прибыльных маршрутов';$('modeBadge').style.color=routes.length?'var(--green)':'var(--amber)';
   const cards=routes.map((route,index)=>{
     const legs=route.legs.map((leg,i)=>'<div class="detail-cell"><span>'+(i+1)+'. '+esc(leg.from)+' → '+esc(leg.to)+' · '+esc(leg.market)+'</span><b>'+fmtAsset(leg.inputAmount)+' '+esc(leg.from)+' → '+fmtAsset(leg.outputAmount)+' '+esc(leg.to)+'</b><small>Средняя цена: '+fmtAsset(leg.vwap)+' · Комиссия: '+fmtAsset(leg.feeAmount)+' '+esc(leg.to)+'</small></div>').join('');
