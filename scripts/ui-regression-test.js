@@ -1,0 +1,20 @@
+'use strict';
+const fs = require('fs');
+const html = fs.readFileSync('index.html', 'utf8');
+const checks = [
+  ['source labels', /ПОКУПКА · /.test(html) && /ПРОДАЖА · /.test(html)],
+  ['offer identifiers', /ID покупки/.test(html) && /ID продажи/.test(html)],
+  ['limits and balances', /Лимит покупки/.test(html) && /Остаток продажи/.test(html)],
+  ['counterparty statistics', /Рейтинг \/ исполнение покупки/.test(html)],
+  ['net calculation detail', /Чистый результат/.test(html) && /Комиссии в расчёте/.test(html)],
+  ['generic bank caution', /BANK — общее обозначение/.test(html)],
+  ['stale snapshot warning', /Данные старше минуты/.test(html)],
+  ['health diagnostic', /async function checkServer/.test(html) && /healthEndpoint/.test(html)],
+  ['external data escaping', /esc\(b\.id\)/.test(html) && /esc\(s\.id\)/.test(html)]
+];
+for (const [name, ok] of checks) {
+  console.log((ok ? 'PASS' : 'FAIL') + ' ' + name);
+  if (!ok) process.exitCode = 1;
+}
+if (process.exitCode) throw new Error('UI regression checks failed');
+console.log('UI REGRESSION PASS');
