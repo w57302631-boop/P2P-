@@ -6,6 +6,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { fetchSpotBook, SUPPORTED_SPOT_EXCHANGES } = require('./spot-adapters');
+const { findCycles } = require('./crypto-route-engine');
 const PORT = Number(process.env.PORT || 8080);
 const SOURCES = (process.env.SOURCES || 'bybit,okx,htx').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
 const TTL = Math.max(0, Number(process.env.CACHE_TTL_MS || 15000));
@@ -164,8 +165,8 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=='GET') return send(res,405,{ok:false,error:'method_not_allowed'});
   if(u.pathname==='/'||u.pathname==='/index.html') return fs.readFile(path.join(__dirname,'index.html'),(e,d)=>{if(e)return send(res,500,{ok:false,error:'index.html not found'});res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(d);});
   if(u.pathname==='/health') return send(res,200,{ok:true,service:'p2p-monitor',sources:SOURCES,spotExchanges:SUPPORTED_SPOT_EXCHANGES,uptime:Math.round(process.uptime())});
-  const isOffers=u.pathname==='/offers',isSpotBooks=u.pathname==='/spot-books';
-  if(!isOffers&&!isSpotBooks) return send(res,404,{ok:false,error:'not_found'});
+  const isOffers=u.pathname==='/offers',isSpotBooks=u.pathname==='/spot-books',isSpotRoutes=u.pathname==='/spot-routes';
+  if(!isOffers&&!isSpotBooks&&!isSpotRoutes) return send(res,404,{ok:false,error:'not_found'});
   if(API_TOKEN){
     const supplied=Buffer.from(String(req.headers.authorization||''));
     const expected=Buffer.from('Bearer '+API_TOKEN);
@@ -173,6 +174,29 @@ const server=http.createServer(async(req,res)=>{
   }
   const limit=consumeRateLimit(req);
   if(!limit.allowed){res.setHeader('Retry-After',String(limit.retryAfter));return send(res,429,{ok:false,error:'rate_limit_exceeded',retryAfter:limit.retryAfter});}
+  if(isSpotRoutes){
+    const exchange=(u.searchParams.get('exchange')||'').toLowerCase();
+    const startAsset=(u.searchParams.get('startAsset')||'').toUpperCase();
+    const amountRaw=u.searchParams.get('amount')||'';
+    const feeRaw=u.searchParams.get('feePct')||'',minProfitRaw=u.searchParams.get('minProfit')??'0';
+    const amount=Number(amountRaw),feePct=Number(feeRaw),minProfit=Number(minProfitRaw);
+    if(!SUPPORTED_SPOT_EXCHANGES.includes(exchange))return send(res,400,{ok:false,error:'unsupported_spot_exchange',supported:SUPPORTED_SPOT_EXCHANGES});
+    if(!['USDT','BTC','ETH'].includes(startAsset)||!amountRaw||!Number.isFinite(amount)||amount<=0||!feeRaw||!Number.isFinite(feePct)||feePct<0||feePct>10||!Number.isFinite(minProfit)||minProfit<0)return send(res,400,{ok:false,error:'invalid_spot_route_parameters'});
+    const symbols=['BTC-USDT','ETH-BTC','ETH-USDT'];
+    const results=await Promise.all(symbols.map(async symbol=>{
+      const [base,quote]=symbol.split('-');
+      try{return{symbol,ok:true,book:await fetchSpotBook(exchange,base,quote)};}
+      catch(error){return{symbol,ok:false,error:String(error.message||error)};}
+    }));
+    const books=results.filter(x=>x.ok).map(x=>x.book);
+    const errors=results.filter(x=>!x.ok).map(({symbol,error})=>({symbol,error}));
+    if(errors.length)return send(res,503,{ok:false,error:'spot_market_data_incomplete',exchange,books:books.map(b=>({symbol:b.symbol,timestamp:b.timestamp})),errors});
+    const timestamps=books.map(b=>b.timestamp),snapshotSkewMs=Math.max(...timestamps)-Math.min(...timestamps);
+    if(snapshotSkewMs>3000)return send(res,503,{ok:false,error:'spot_snapshots_out_of_sync',snapshotSkewMs,errors:[]});
+    const now=Date.now();
+    const routes=findCycles({books,startAsset,inputAmount:amount,feeRates:{[exchange]:feePct/100},maxHops:3,minProfit,maxBookAgeMs:10000,now});
+    return send(res,200,{ok:true,exchange,startAsset,inputAmount:amount,feePct,minProfit,snapshotSkewMs,books:books.map(b=>({symbol:b.symbol,timestamp:b.timestamp,timestampSource:b.timestampSource||'exchange',bid:b.bids[0][0],ask:b.asks[0][0]})),routes,generatedAt:new Date(now).toISOString()});
+  }
   if(isSpotBooks){
     const exchange=(u.searchParams.get('exchange')||'').toLowerCase();
     const rawSymbols=u.searchParams.get('symbols')||'';

@@ -40,9 +40,10 @@ h1{font-size:24px;letter-spacing:-.6px;margin:6px 0 3px}h2{font-size:17px;margin
 </div></section>
 
 <section class="view" id="scanner">
-<h1>Поиск связок</h1><p class="sub">Сопоставление предложений покупки и продажи USDT с проверкой лимитов и платёжных методов.</p>
+<h1>Поиск связок</h1><p class="sub" id="scannerSubtitle">Два режима: P2P с фиатом и spot-циклы между криптовалютами.</p>
 <div class="card">
-<div class="fields">
+<div class="field full"><label>Режим поиска</label><select id="scanMode" onchange="toggleScanMode()"><option value="p2p">P2P · фиат</option><option value="spot">Крипта → крипта · spot</option></select></div>
+<div class="fields" id="p2pFields">
 <div class="field"><label>Криптовалюта</label><select id="scanToken"><option>USDT</option><option>BTC</option><option>ETH</option></select></div>
 <div class="field"><label>Фиатная валюта</label><select id="scanCurrency"><option>EUR</option><option>USD</option><option>RUB</option></select></div>
 <div class="field"><label>Сумма для проверки (фиат)</label><input id="scanAmount" type="number" value="500" min="1"></div>
@@ -51,8 +52,15 @@ h1{font-size:24px;letter-spacing:-.6px;margin:6px 0 3px}h2{font-size:17px;margin
 <div class="field"><label>Комиссия продажи (%)</label><input id="scanSellFee" type="number" value="0" step="0.01"></div>
 <div class="field full"><label>Платёжный метод</label><select id="paymentFilter"><option value="any">Любой общий метод</option><option value="BANK">BANK</option><option value="SEPA">SEPA</option><option value="SBP">СБП</option></select></div>
 </div>
+<div class="fields" id="spotFields" style="display:none">
+<div class="field"><label>Биржа</label><select id="spotExchange"><option value="bybit">Bybit</option><option value="okx">OKX</option><option value="htx">HTX</option><option value="mexc">MEXC</option></select></div>
+<div class="field"><label>Стартовый актив</label><select id="spotStartAsset" onchange="toggleScanMode()"><option>USDT</option><option>BTC</option><option>ETH</option></select></div>
+<div class="field"><label>Стартовая сумма</label><input id="spotAmount" type="number" value="1000" min="0.000001" step="any"></div>
+<div class="field"><label>Комиссия тейкера (%)</label><input id="spotFee" type="number" min="0" max="10" step="any" placeholder="Например, 0.1"></div>
+<div class="field"><label>Минимальная прибыль в стартовом активе</label><input id="spotMinProfit" type="number" value="0" min="0" step="any"></div>
+</div>
 <button class="btn" style="margin-top:13px;width:100%" onclick="scan()">⌕ Запустить поиск</button>
-<div class="notice">Для поиска нужны реальные объявления с подключённого сервера. Если сервер или биржи недоступны, приложение покажет ошибку и не подменит котировки демо-данными.</div>
+<div class="notice" id="scanNotice">Для поиска нужны реальные объявления с подключённого сервера. Если сервер или биржи недоступны, приложение покажет ошибку и не подменит котировки демо-данными.</div>
 </div>
 <div class="section"><div class="head"><h2>Найденные связки</h2><span class="tag" id="foundCount">0 результатов</span></div><div class="card" id="scanResults"><div class="empty">Настрой параметры и запусти поиск.</div></div></div>
 <div class="small muted section">Алгоритм проверяет общий платёжный метод, минимальную/максимальную сумму объявления и доступное количество криптовалюты. Результат — оценка, а не гарантия исполнения.</div>
@@ -103,8 +111,8 @@ h1{font-size:24px;letter-spacing:-.6px;margin:6px 0 3px}h2{font-size:17px;margin
 <button data-go="dashboard" class="active"><span>⌂</span>Обзор</button><button data-go="scanner"><span>⌕</span>Поиск</button><button data-go="calculator"><span>％</span>Спред</button><button data-go="journal"><span>▤</span>Сделки</button><button data-go="cards"><span>▣</span>Карты</button><button data-go="settings"><span>⚙</span>Ещё</button>
 </nav><div class="toast" id="toast"></div><div class="modal" id="modal"><div class="card"><h3 id="mTitle"></h3><div class="small muted" id="mText"></div><textarea id="mArea"></textarea><div class="row"><button class="btn alt" onclick="closeM()">Отмена</button><button class="btn" id="mOk">OK</button></div></div></div>
 <script>
-const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(Number(n)||0),today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
-let deals=load('p2p_deals',[]),cards=load('p2p_cards',[]);
+const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(Number(n)||0),fmtAsset=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8}).format(Number(n)||0),today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+let deals=load('p2p_deals',[]),cards=load('p2p_cards',[]),lastSpotAsset='USDT';
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 function save(){localStorage.setItem('p2p_deals',JSON.stringify(deals));localStorage.setItem('p2p_cards',JSON.stringify(cards));render()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -128,8 +136,22 @@ function addCard(){let n=$('cName').value.trim(),l=$('cLast').value.trim();if(!n
 function delCard(id){ask('Удалить карту?',()=>{cards=cards.filter(x=>x.id!==id);save()})}
 function calculate(){let b=+$('buyPrice').value,s=+$('sellPrice').value,a=+$('calcAmount').value,bf=+$('calcBuyFee').value||0,sf=+$('calcSellFee').value||0,e=+$('calcExtra').value||0;if(!(b>0&&s>0&&a>0)){notify('Проверь цены и сумму');return}let q=a/b,sale=q*s,fees=a*bf/100+sale*sf/100+e,p=sale-a-fees;$('calcResult').textContent=fmt(p);$('calcResult').style.color=p>=0?'var(--green)':'var(--red)';$('calcInfo').textContent=`Количество: ${fmt(q)} · Продажа: ${fmt(sale)} · Расходы: ${fmt(fees)} · Доходность: ${fmt(p/a*100)}%`}
 const SAME=/^https?:$/.test(location.protocol)&&location.hostname!=='appassets.androidplatform.net'?location.origin+'/offers':'';
-function offerEndpoint(base,t,c){let u=new URL(base,location.href);u.searchParams.set('token',t);u.searchParams.set('fiat',c);return u.toString()}
+function offerEndpoint(base,t,c){let u=new URL(base,location.href);u.pathname='/offers';u.search='';u.hash='';u.searchParams.set('token',t);u.searchParams.set('fiat',c);return u.toString()}
+function spotRouteEndpoint(base,exchange,startAsset,amount,feePct,minProfit){let u=new URL(base,location.href);u.pathname='/spot-routes';u.search='';u.hash='';u.searchParams.set('exchange',exchange);u.searchParams.set('startAsset',startAsset);u.searchParams.set('amount',String(amount));u.searchParams.set('feePct',String(feePct));u.searchParams.set('minProfit',String(minProfit));return u.toString()}
 async function getOffers(t,c){let own=localStorage.getItem('p2p_api'),u=own||SAME;if(!u)throw new Error('Сервер не подключён. Размести backend и укажи его адрес в настройках.');let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000),r;try{const accessToken=localStorage.getItem('p2p_api_token');const headers=accessToken?{Authorization:'Bearer '+accessToken}:{};r=await fetch(offerEndpoint(u,t,c),{cache:'no-store',signal:controller.signal,headers})}catch(e){throw new Error(e.name==='AbortError'?'Сервер не ответил за 15 секунд':'Не удалось связаться с сервером: '+(e.message||'ошибка сети'))}finally{clearTimeout(timer)}let j;try{j=await r.json()}catch{throw new Error('Сервер вернул не JSON-ответ')}if(!r.ok||!j.ok)throw new Error((j.error||'Источники не ответили')+' '+(j.sources||[]).filter(x=>!x.ok).map(x=>x.source+': '+x.error).join('; '));if(!Array.isArray(j.offers))throw new Error('Сервер вернул неизвестный формат котировок');return{list:j.offers,live:true,sources:j.sources||[],generatedAt:j.generatedAt,cached:!!j.cached}}
+async function getSpotRoutes(exchange,startAsset,amount,feePct,minProfit){
+  const own=localStorage.getItem('p2p_api'),base=own||SAME;
+  if(!base)throw new Error('Сервер не подключён. Укажи HTTPS-адрес backend в настройках.');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+  try{
+    const token=localStorage.getItem('p2p_api_token'),headers=token?{Authorization:'Bearer '+token}:{};
+    const response=await fetch(spotRouteEndpoint(base,exchange,startAsset,amount,feePct,minProfit),{cache:'no-store',signal:controller.signal,headers});
+    let data;try{data=await response.json()}catch{throw new Error('Сервер вернул не JSON-ответ')}
+    if(!response.ok||!data.ok){const detail=(data.errors||[]).map(x=>x.symbol+': '+x.error).join('; ');throw new Error((data.error||'Не удалось рассчитать spot-маршрут')+(detail?': '+detail:''))}
+    return data;
+  }catch(error){if(error.name==='AbortError')throw new Error('Сервер не ответил за 20 секунд');throw error}
+  finally{clearTimeout(timer)}
+}
 function healthEndpoint(base){const u=new URL(base,location.href);u.pathname='/health';u.search='';u.hash='';return u.toString()}
 async function checkServer(){
   const own=localStorage.getItem('p2p_api'),base=own||(/^https?:$/.test(location.protocol)&&location.hostname!=='appassets.androidplatform.net'?location.origin+'/offers':'');
@@ -192,7 +214,35 @@ function renderMatch(x,i,amount,token,fiat){
     cell('Комиссии в расчёте',fmt(x.fees)+' '+esc(fiat))+cell('Чистый результат','<span class="profit">'+fmt(x.profit)+' '+esc(fiat)+'</span>')+
     '</div></details><div class="small muted" style="margin-top:8px">Расчёт по снимку публичных объявлений. Перед сделкой заново проверь цену, лимиты, остаток, точное название способа оплаты, контрагента и все расходы на бирже. Прибыль не гарантируется.</div></article>';
 }
+function toggleScanMode(){
+  const spot=$('scanMode').value==='spot';
+  $('p2pFields').style.display=spot?'none':'grid';
+  $('spotFields').style.display=spot?'grid':'none';
+  const asset=$('spotStartAsset').value,defaults={USDT:'1000',BTC:'0.01',ETH:'0.1'};
+  if(asset!==lastSpotAsset){if($('spotAmount').value===defaults[lastSpotAsset])$('spotAmount').value=defaults[asset];lastSpotAsset=asset}
+  const cycle=asset==='USDT'?'USDT → BTC → ETH → USDT':asset==='BTC'?'BTC → ETH → USDT → BTC':'ETH → USDT → BTC → ETH';
+  $('scannerSubtitle').textContent=spot?'Поиск цикла '+cycle+' внутри одной биржи по реальным spot-стаканам.':'Сопоставление предложений покупки и продажи с проверкой лимитов и платёжных методов.';
+  $('scanNotice').textContent=spot?'Укажи свою комиссию тейкера. Считаем по трём реальным стаканам одной биржи; комиссии вывода и перевода между биржами пока не учитываются.':'Для поиска нужны реальные P2P-объявления с подключённого сервера. Демо-котировки не подставляются.';
+}
+async function scanSpot(){
+  const exchange=$('spotExchange').value,startAsset=$('spotStartAsset').value,amount=Number($('spotAmount').value),feeRaw=$('spotFee').value.trim(),feePct=Number(feeRaw),minProfit=Number($('spotMinProfit').value);
+  if(!(amount>0)||!feeRaw||!Number.isFinite(feePct)||feePct<0||feePct>10||!Number.isFinite(minProfit)||minProfit<0){notify('Укажи сумму, комиссию тейкера и неотрицательную минимальную прибыль');return}
+  $('scanResults').innerHTML='<div class="empty">Получаю три spot-стакана и рассчитываю маршруты…</div>';
+  $('modeBadge').textContent='● Получение spot-данных';$('modeBadge').style.color='var(--muted)';
+  let data;try{data=await getSpotRoutes(exchange,startAsset,amount,feePct,minProfit)}catch(error){
+    $('modeBadge').textContent='● Ошибка spot-данных';$('modeBadge').style.color='var(--red)';$('foundCount').textContent='—';
+    $('scanResults').innerHTML='<div class="empty">'+esc(error.message)+'</div>';notify('Не удалось получить spot-данные');return
+  }
+  const routes=data.routes||[],bookLine=(data.books||[]).map(b=>esc(b.symbol)+' bid '+fmtAsset(b.bid)+' / ask '+fmtAsset(b.ask)+' · '+Math.max(0,Math.round((Date.now()-b.timestamp)/1000))+' сек.').join(' · ');
+  $('foundCount').textContent=routes.length+' маршрутов';$('modeBadge').textContent=routes.length?'● Найдены spot-маршруты':'● Нет прибыльных маршрутов';$('modeBadge').style.color=routes.length?'var(--green)':'var(--amber)';
+  const cards=routes.map((route,index)=>{
+    const legs=route.legs.map((leg,i)=>'<div class="detail-cell"><span>'+(i+1)+'. '+esc(leg.from)+' → '+esc(leg.to)+' · '+esc(leg.market)+'</span><b>'+fmtAsset(leg.inputAmount)+' '+esc(leg.from)+' → '+fmtAsset(leg.outputAmount)+' '+esc(leg.to)+'</b><small>Средняя цена: '+fmtAsset(leg.vwap)+' · Комиссия: '+fmtAsset(leg.feeAmount)+' '+esc(leg.to)+'</small></div>').join('');
+    return '<article class="offer"><div class="offer-head"><b>Spot-цикл #'+(index+1)+' · '+esc(exchange.toUpperCase())+'</b><div class="offer-price"><div class="profit">+'+fmtAsset(route.profit)+' '+esc(startAsset)+'</div><div class="small muted">'+fmtAsset(route.profitPct)+'% после комиссии</div></div></div><div class="small muted">Вход: '+fmtAsset(route.inputAmount)+' '+esc(startAsset)+' · Выход: '+fmtAsset(route.outputAmount)+' '+esc(startAsset)+'</div><details class="offer-details"><summary>Показать шаги маршрута</summary><div class="detail-grid">'+legs+'</div></details><div class="small muted" style="margin-top:8px">Расчёт по снимкам стаканов. Это не гарантия исполнения: цена и доступный объём могут измениться до размещения ордера.</div></article>';
+  }).join('');
+  $('scanResults').innerHTML='<div class="small muted" style="margin-bottom:8px">Биржа: '+esc(exchange.toUpperCase())+' · Комиссия тейкера: '+fmtAsset(feePct)+'% · Минимальная прибыль: '+fmtAsset(minProfit)+' '+esc(startAsset)+' · Стаканы: '+bookLine+'</div>'+(cards||'<div class="empty">Стаканы получены, но положительной связки с указанной суммой и комиссией не найдено.</div>');
+}
 async function scan(){
+  if($('scanMode').value==='spot')return scanSpot();
   let tk=$('scanToken').value,cur=$('scanCurrency').value;
   const amount=Number($('scanAmount').value),minProfit=Number($('minProfit').value),bf=Number($('scanBuyFee').value),sf=Number($('scanSellFee').value),pf=$('paymentFilter').value;
   try{findMatches([],{amount,minProfit,buyFee:bf,sellFee:sf,payment:pf})}catch(e){notify(e.message);return}
@@ -214,6 +264,6 @@ function download(name,data,type){try{let a=document.createElement('a'),u=URL.cr
 modal(name,'Если файл не скачался, скопируй текст и сохрани его вручную.',data,'Копировать',v=>{(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>notify('Скопировано')).catch(()=>{$('mArea').select();document.execCommand('copy');notify('Скопировано')})})}
 function importDlg(){modal('Восстановление','Вставь содержимое резервной копии JSON. Текущие данные будут заменены.','','Восстановить',v=>{try{let j=JSON.parse(v);if(!Array.isArray(j.deals)||!Array.isArray(j.cards))throw 0;deals=j.deals;cards=j.cards;save();notify('Данные восстановлены')}catch(e){notify('Неверный формат копии')}})}
 function wipe(){ask('Удалить все сделки и карты?',()=>{deals=[];cards=[];save();notify('Данные удалены')})}
-$('apiUrl').value=localStorage.getItem('p2p_api')||'';$('apiToken').value=localStorage.getItem('p2p_api_token')||'';render();
+$('apiUrl').value=localStorage.getItem('p2p_api')||'';$('apiToken').value=localStorage.getItem('p2p_api_token')||'';toggleScanMode();render();
 </script>
 </body></html>
