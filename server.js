@@ -15,6 +15,7 @@ const MAX_CACHE_ENTRIES = 100;
 const MAX_ACTIVE_MARKET_QUERIES = 4;
 const RATE_LIMIT_WINDOW_MS = Math.max(1000, Number(process.env.RATE_LIMIT_WINDOW_MS || 60000));
 const RATE_LIMIT_MAX_REQUESTS = Math.max(1, Number(process.env.RATE_LIMIT_MAX_REQUESTS || 30));
+const API_TOKEN = process.env.API_TOKEN || '';
 const CORS_ORIGINS = new Set((process.env.CORS_ORIGINS || 'https://appassets.androidplatform.net,http://localhost:8080,http://127.0.0.1:8080').split(',').map(x => x.trim()).filter(Boolean));
 const requestCounts = new Map();
 let rateLimitChecks = 0;
@@ -156,13 +157,18 @@ function consumeRateLimit(req){
 const server=http.createServer(async(req,res)=>{
   const origin=req.headers.origin;
   if(origin&&!CORS_ORIGINS.has(origin))return send(res,403,{ok:false,error:'origin_not_allowed'});
-  if(origin){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Methods','GET, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');}
+  if(origin){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Methods','GET, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization');}
   const u=new URL(req.url,'http://localhost');
   if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}
   if(req.method!=='GET') return send(res,405,{ok:false,error:'method_not_allowed'});
   if(u.pathname==='/'||u.pathname==='/index.html') return fs.readFile(path.join(__dirname,'index.html'),(e,d)=>{if(e)return send(res,500,{ok:false,error:'index.html not found'});res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(d);});
   if(u.pathname==='/health') return send(res,200,{ok:true,service:'p2p-monitor',sources:SOURCES,uptime:Math.round(process.uptime())});
   if(u.pathname!=='/offers') return send(res,404,{ok:false,error:'not_found'});
+  if(API_TOKEN){
+    const supplied=Buffer.from(String(req.headers.authorization||''));
+    const expected=Buffer.from('Bearer '+API_TOKEN);
+    if(supplied.length!==expected.length||!crypto.timingSafeEqual(supplied,expected))return send(res,401,{ok:false,error:'unauthorized'});
+  }
   const limit=consumeRateLimit(req);
   if(!limit.allowed){res.setHeader('Retry-After',String(limit.retryAfter));return send(res,429,{ok:false,error:'rate_limit_exceeded',retryAfter:limit.retryAfter});}
   const token=(u.searchParams.get('token')||'USDT').toUpperCase(),fiat=(u.searchParams.get('fiat')||'EUR').toUpperCase();
@@ -172,4 +178,5 @@ const server=http.createServer(async(req,res)=>{
   try { const data=await offers(token,fiat); return send(res,data.ok?200:503,data); }
   catch(e){return send(res,502,{ok:false,error:String(e.message||e),offers:[],sources:[]});}
 });
+if(!API_TOKEN)console.warn('WARNING: API_TOKEN is unset; /offers is not authenticated.');
 server.listen(PORT,()=>console.log(`P2P Monitor listening on ${PORT}; sources=${SOURCES.join(',')}`));
