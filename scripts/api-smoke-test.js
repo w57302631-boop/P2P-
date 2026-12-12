@@ -5,7 +5,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 (async () => {
   const port = 18789;
   const child = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, PORT: String(port), SOURCES: 'bybit' },
+    env: { ...process.env, PORT: String(port), SOURCES: 'none', RATE_LIMIT_MAX_REQUESTS: '2' },
     stdio: ['ignore', 'ignore', 'pipe']
   });
   let stderr = '';
@@ -30,9 +30,18 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert.equal(missing.status, 404);
     const method = await fetch(base + '/health', { method: 'POST' });
     assert.equal(method.status, 405);
-    const preflight = await fetch(base + '/offers', { method: 'OPTIONS' });
+    const preflight = await fetch(base + '/offers', { method: 'OPTIONS', headers: { Origin: 'https://appassets.androidplatform.net' } });
     assert.equal(preflight.status, 204);
-    assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
+    assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://appassets.androidplatform.net');
+    const blockedOrigin = await fetch(base + '/health', { headers: { Origin: 'https://untrusted.example' } });
+    assert.equal(blockedOrigin.status, 403, 'unlisted browser origins must be rejected');
+    const firstOffer = await fetch(base + '/offers?token=USDT&fiat=EUR');
+    const secondOffer = await fetch(base + '/offers?token=USDT&fiat=EUR');
+    const limitedOffer = await fetch(base + '/offers?token=USDT&fiat=EUR');
+    assert.equal(firstOffer.status, 503, 'unconfigured source should fail closed without external requests');
+    assert.equal(secondOffer.status, 503, 'second request should remain below the limit');
+    assert.equal(limitedOffer.status, 429, 'per-IP request limit must reject excess requests');
+    assert.ok(Number(limitedOffer.headers.get('retry-after')) >= 1, 'rate limit must provide Retry-After');
     const page = await fetch(base + '/');
     assert.equal(page.status, 200);
     assert.match(page.headers.get('content-type'), /text\/html/);
