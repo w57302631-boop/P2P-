@@ -20,6 +20,9 @@ assert.equal(sell.complete, true, 'base-to-quote conversion should consume all b
 assert.ok(Math.abs(sell.grossOutput - 593) < 1e-8, 'sell execution must walk bid depth');
 assert.ok(sell.outputAmount < sell.grossOutput, 'sell fee must reduce quote proceeds');
 
+const crossed = book('bybit', 'BTC', 'USDT', [[101, 1]], [[100, 1]]);
+assert.equal(convertAtBook(crossed, 'USDT', 'BTC', 100, 0), null, 'crossed books must be rejected');
+
 const shallow = book('bybit', 'BTC', 'USDT', [[99, 1]], [[100, 1]]);
 const partial = convertAtBook(shallow, 'USDT', 'BTC', 500, 0);
 assert.equal(partial.complete, false, 'insufficient order-book depth must not be treated as a full fill');
